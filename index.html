@@ -1,270 +1,344 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Epsilon Portfolio — Interactive Portfolio Builder</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="icon" href="https://epsilonhub.vercel.app/epsilon%20logo.png">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:'Inter',sans-serif;background:#0b0613;color:#f5f3ff;overflow-x:hidden}
-    .bg-grid{position:fixed;inset:0;z-index:-2;background-image:radial-gradient(rgba(168,85,247,.08) 1px,transparent 1px);background-size:32px 32px}
-    .bg-glow{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(168,85,247,.18) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 100%,rgba(255,255,255,.06) 0%,transparent 50%)}
-    .glass{background:rgba(18,10,30,.82);backdrop-filter:blur(18px);border:1px solid rgba(168,85,247,.14);box-shadow:0 10px 40px rgba(0,0,0,.28)}
-    .glass-light{background:rgba(255,255,255,.04);backdrop-filter:blur(10px);border:1px solid rgba(168,85,247,.1)}
-    .input-field{width:100%;border-radius:.75rem;padding:.85rem 1rem;background:rgba(255,255,255,.06);border:1.5px solid rgba(168,85,247,.22);transition:all .2s;font-size:.92rem;color:#f5f3ff}
-    .input-field:focus{outline:none;border-color:#a855f7;box-shadow:0 0 0 3px rgba(168,85,247,.16)}
-    .input-field::placeholder{color:#a1a1aa}
-    textarea.input-field{resize:vertical;min-height:110px}
-    .btn-primary{padding:.78rem 1.4rem;border-radius:.75rem;background:linear-gradient(135deg,#7c3aed,#a855f7,#c084fc);color:#fff;font-size:.9rem;font-weight:700;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
-    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(168,85,247,.34)}
-    .btn-outline{padding:.78rem 1.4rem;border-radius:.75rem;background:transparent;color:#e9d5ff;font-size:.9rem;font-weight:700;border:1.5px solid rgba(168,85,247,.28);cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
-    .btn-outline:hover{background:rgba(168,85,247,.08);border-color:#a855f7}
-    .btn-ghost{padding:.55rem .95rem;border-radius:.6rem;background:transparent;color:#d4d4d8;border:none;cursor:pointer}
-    .btn-ghost:hover{background:rgba(168,85,247,.08);color:#fff}
-    .card{background:rgba(18,10,30,.72);border:1px solid rgba(168,85,247,.1);border-radius:1rem;overflow:hidden;transition:all .25s}
-    .card:hover{border-color:rgba(168,85,247,.2);transform:translateY(-2px)}
-    .tag{display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:9999px;font-size:.68rem;font-weight:700;background:rgba(168,85,247,.1);color:#d8b4fe;border:1px solid rgba(168,85,247,.14)}
-    .section{display:none}
-    .section.active{display:block;animation:fadeUp .35s ease}
-    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    .sidebar{position:fixed;left:0;top:0;height:100vh;width:270px;background:rgba(12,7,20,.98);backdrop-filter:blur(22px);border-right:1px solid rgba(168,85,247,.08);z-index:100;display:flex;flex-direction:column;transition:transform .3s ease;overflow-y:auto}
-    .sidebar.closed{transform:translateX(-100%)}
-    .main-content{margin-left:270px;padding:2rem 2.2rem;min-height:100vh;transition:margin-left .3s ease}
-    .main-content.expanded{margin-left:0}
-    .menu-toggle{position:fixed;top:1rem;left:1rem;z-index:101;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;border-radius:.75rem;padding:.65rem;display:none;align-items:center;justify-content:center}
-    .nav-btn{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.1rem;margin:.2rem .7rem;border-radius:.75rem;color:#a1a1aa;background:transparent;border:none;width:calc(100% - 1.4rem);text-align:left;font-size:.86rem;font-weight:600}
-    .nav-btn:hover{background:rgba(168,85,247,.08);color:#f5f3ff}
-    .nav-btn.active-nav{background:linear-gradient(135deg,rgba(124,58,237,.18),rgba(168,85,247,.12));color:#f5f3ff;border:1px solid rgba(168,85,247,.2)}
-    .canvas-wrap{display:grid;grid-template-columns:320px 1fr 340px;gap:1rem}
-    .builder-canvas{min-height:680px;background:rgba(255,255,255,.03);border:1px dashed rgba(168,85,247,.28);border-radius:1.2rem;position:relative;overflow:hidden}
-    .canvas-element{position:absolute;cursor:grab;user-select:none}
-    .canvas-element.selected{outline:2px solid #c084fc;box-shadow:0 0 0 6px rgba(192,132,252,.12)}
-    .canvas-element img,.canvas-element video{max-width:100%;display:block;border-radius:.8rem}
-    .resize-handle{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;border-radius:50%;background:#c084fc;border:2px solid #fff;cursor:nwse-resize}
-    .toast{position:fixed;bottom:1.25rem;right:1.25rem;z-index:500;padding:1rem 1.2rem;border-radius:.85rem;color:#fff;font-weight:600;box-shadow:0 14px 36px rgba(0,0,0,.32);transform:translateY(120%);transition:transform .35s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:.55rem}
-    .toast.show{transform:translateY(0)}
-    .toast-success{background:linear-gradient(135deg,#7c3aed,#22c55e)}
-    .toast-error{background:linear-gradient(135deg,#dc2626,#ef4444)}
-    .toast-info{background:linear-gradient(135deg,#7c3aed,#a855f7)}
-    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(8px);z-index:300;display:none;align-items:center;justify-content:center;padding:1rem}
-    .modal-overlay.active{display:flex}
-    .modal-content{background:rgba(18,10,30,.98);border:1px solid rgba(168,85,247,.16);border-radius:1.2rem;max-width:760px;width:100%;max-height:90vh;overflow-y:auto}
-    .stat{background:rgba(255,255,255,.04);border:1px solid rgba(168,85,247,.1);border-radius:1rem;padding:1rem}
-    .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#c084fc);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
-    .preview-shell{background:#fff;color:#111827;border-radius:1rem;overflow:hidden;min-height:680px}
-    .share-link{word-break:break-all;font-size:.88rem;color:#ddd6fe}
-    @media(max-width:1100px){.canvas-wrap{grid-template-columns:1fr}.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main-content{margin-left:0;padding-top:4rem}.menu-toggle{display:flex}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Epsilon Portfolio — Interactive Portfolio Builder</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="icon" href="https://epsilonhub.vercel.app/epsilon logo.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f8f7ff;color:#1a1033;overflow-x:hidden}
+.bg-dots{position:fixed;inset:0;z-index:-2;background-image:radial-gradient(rgba(124,58,237,.06) 1px,transparent 1px);background-size:28px 28px}
+.bg-glow{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(124,58,237,.07) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 80% 100%,rgba(139,92,246,.05) 0%,transparent 50%)}
+
+/* Auth */
+#authPage{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#f8f7ff;overflow-y:auto;padding:2rem 1rem}
+.auth-card{background:#fff;border:1px solid #e9e5f5;border-radius:1.25rem;box-shadow:0 20px 60px rgba(124,58,237,.08);max-width:440px;width:100%}
+.auth-tabs{display:flex;border-bottom:2px solid #f0eef5}
+.auth-tab{flex:1;padding:1rem;text-align:center;font-weight:600;font-size:.9rem;cursor:pointer;color:#9f97b0;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.25s}
+.auth-tab.active{color:#7c3aed;border-bottom-color:#7c3aed}
+.auth-form{display:none;padding:1.75rem}.auth-form.active{display:block}
+.inp{width:100%;border-radius:.6rem;padding:.7rem .9rem;background:#fafafe;border:1.5px solid #e9e5f5;transition:.25s;font-size:.88rem;font-family:'Inter',sans-serif;color:#1a1033}
+.inp:focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.1)}
+.inp::placeholder{color:#b8b0cc}
+
+/* Buttons */
+.btn-p{padding:.65rem 1.4rem;border-radius:.6rem;background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff;font-size:.85rem;font-weight:600;border:none;cursor:pointer;transition:.25s;font-family:'Inter',sans-serif;display:inline-flex;align-items:center;gap:.4rem}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(124,58,237,.3)}
+.btn-p:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-o{padding:.65rem 1.4rem;border-radius:.6rem;background:transparent;color:#7c3aed;font-size:.85rem;font-weight:600;border:1.5px solid #ddd6fe;cursor:pointer;transition:.25s;font-family:'Inter',sans-serif;display:inline-flex;align-items:center;gap:.4rem}
+.btn-o:hover{border-color:#8b5cf6;background:#f5f3ff}
+.btn-sm{padding:.45rem .9rem;font-size:.78rem}
+.btn-g{padding:.45rem .8rem;border-radius:.5rem;background:transparent;color:#6b6580;font-size:.8rem;font-weight:500;border:none;cursor:pointer;transition:.2s;font-family:'Inter',sans-serif}
+.btn-g:hover{color:#1a1033;background:#f0eef5}
+.btn-d{padding:.4rem .8rem;border-radius:.5rem;background:#fef2f2;color:#dc2626;font-size:.78rem;font-weight:600;border:1px solid #fecaca;cursor:pointer;transition:.2s;font-family:'Inter',sans-serif}
+.btn-d:hover{background:#fee2e2}
+
+/* Sidebar */
+.sidebar{position:fixed;left:0;top:0;height:100vh;width:250px;background:#fff;border-right:1px solid #e9e5f5;transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:100;overflow-y:auto;display:flex;flex-direction:column}
+.sidebar::-webkit-scrollbar{width:3px}.sidebar::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:4px}
+.sidebar.closed{transform:translateX(-100%)}
+.main{margin-left:250px;transition:margin-left .3s cubic-bezier(.4,0,.2,1);padding:2rem 2.5rem;min-height:100vh}
+.main.exp{margin-left:0}
+.menu-tog{position:fixed;top:1rem;left:1rem;z-index:101;background:linear-gradient(135deg,#7c3aed,#8b5cf6);border:none;padding:.6rem;border-radius:.55rem;cursor:pointer;transition:.25s;color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.25);display:none;align-items:center;justify-content:center}
+.nav-btn{display:flex;align-items:center;gap:.7rem;padding:.65rem 1.1rem;margin:.1rem .6rem;border-radius:.55rem;font-size:.83rem;font-weight:500;color:#6b6580;cursor:pointer;transition:.2s;border:none;background:transparent;width:calc(100% - 1.2rem);font-family:'Inter',sans-serif;text-align:left}
+.nav-btn:hover{background:#f5f3ff;color:#7c3aed}
+.nav-btn.act{background:#f0eef5!important;color:#7c3aed!important;font-weight:600}
+.nav-btn.act svg{color:#7c3aed!important}
+
+/* Sections */
+.sec{display:none}.sec.act{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Cards */
+.card{background:#fff;border:1px solid #e9e5f5;border-radius:1rem;overflow:hidden;transition:.3s}
+.card:hover{border-color:#ddd6fe;box-shadow:0 8px 30px rgba(124,58,237,.06);transform:translateY(-2px)}
+.stat-c{background:#fff;border:1px solid #e9e5f5;border-radius:1rem;padding:1.15rem;transition:.3s}
+.stat-c:hover{border-color:#ddd6fe;transform:translateY(-1px)}
+.tag{display:inline-flex;align-items:center;padding:.18rem .55rem;border-radius:9999px;font-size:.66rem;font-weight:600;background:#f5f3ff;color:#7c3aed;border:1px solid #ede9fe}
+.tag-green{background:#f0fdf4;color:#16a34a;border-color:#bbf7d0}
+.tag-yellow{background:#fefce8;color:#ca8a04;border-color:#fef08a}
+.tag-red{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+.divider{height:1px;background:#f0eef5;margin:.75rem 0}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.82rem;flex-shrink:0}
+.avatar-sm{width:30px;height:30px;font-size:.68rem}
+
+/* Toast */
+.toast{position:fixed;bottom:2rem;right:2rem;z-index:500;padding:.85rem 1.3rem;border-radius:.7rem;color:#fff;font-weight:500;font-size:.85rem;box-shadow:0 10px 30px rgba(0,0,0,.15);transform:translateY(120%);transition:transform .35s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;gap:.5rem}
+.toast.show{transform:translateY(0)}
+.toast-ok{background:linear-gradient(135deg,#059669,#10b981)}
+.toast-err{background:linear-gradient(135deg,#dc2626,#ef4444)}
+.toast-info{background:linear-gradient(135deg,#7c3aed,#8b5cf6)}
+
+/* Modal */
+.modal-ov{position:fixed;inset:0;background:rgba(26,16,51,.3);backdrop-filter:blur(6px);z-index:300;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-ov.act{display:flex}
+.modal-c{background:#fff;border:1px solid #e9e5f5;border-radius:1.15rem;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 60px rgba(124,58,237,.12);animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+/* Builder */
+.builder-wrap{position:fixed;inset:0;z-index:150;background:#f0eef5;display:none}
+.builder-wrap.act{display:flex;flex-direction:column}
+.builder-header{height:56px;background:#fff;border-bottom:1px solid #e9e5f5;display:flex;align-items:center;padding:0 1rem;gap:.75rem;flex-shrink:0}
+.builder-body{flex:1;display:flex;overflow:hidden}
+.builder-tools{width:64px;background:#fff;border-right:1px solid #e9e5f5;padding:.5rem;display:flex;flex-direction:column;gap:.3rem;overflow-y:auto;flex-shrink:0}
+.builder-tools::-webkit-scrollbar{width:2px}.builder-tools::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:4px}
+.tool-btn{width:100%;aspect-ratio:1;border-radius:.5rem;border:1px solid transparent;background:transparent;color:#6b6580;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;font-family:'Inter',sans-serif;flex-direction:column;gap:2px}
+.tool-btn:hover{background:#f5f3ff;border-color:#ede9fe;color:#7c3aed}
+.tool-btn svg{width:18px;height:18px}
+.canvas-area{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:1.5rem}
+.builder-canvas{position:relative;background:#ffffff;background-image:linear-gradient(rgba(124,58,237,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.04) 1px,transparent 1px);background-size:20px 20px;box-shadow:0 4px 24px rgba(124,58,237,.08);flex-shrink:0;overflow:hidden}
+.canvas-elem{position:absolute;cursor:move;transition:box-shadow .15s;user-select:none}
+.canvas-elem:hover{box-shadow:0 0 0 1px rgba(124,58,237,.3)}
+.canvas-elem.selected{outline:2px solid #7c3aed;outline-offset:0px}
+.resize-h{position:absolute;width:10px;height:10px;background:#7c3aed;border:2px solid #fff;border-radius:2px;z-index:9999}
+.resize-h.rh-br{bottom:-5px;right:-5px;cursor:nwse-resize}
+.resize-h.rh-bl{bottom:-5px;left:-5px;cursor:nesw-resize}
+.resize-h.rh-tr{top:-5px;right:-5px;cursor:nesw-resize}
+.resize-h.rh-tl{top:-5px;left:-5px;cursor:nwse-resize}
+.props-panel{width:280px;background:#fff;border-left:1px solid #e9e5f5;overflow-y:auto;flex-shrink:0;padding:1rem}
+.props-panel::-webkit-scrollbar{width:3px}.props-panel::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:4px}
+.prop-grp{margin-bottom:1rem}
+.prop-grp-title{font-size:.7rem;font-weight:700;color:#9f97b0;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+.prop-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem}
+.prop-row label{font-size:.75rem;font-weight:500;color:#6b6580;width:70px;flex-shrink:0;text-align:right}
+.prop-row input[type=number],.prop-row input[type=text],.prop-row select,.prop-row textarea{flex:1;border-radius:.4rem;padding:.35rem .5rem;border:1px solid #e9e5f5;font-size:.78rem;font-family:'Inter',sans-serif;color:#1a1033;background:#fafafe;min-width:0}
+.prop-row input:focus,.prop-row select:focus,.prop-row textarea:focus{outline:none;border-color:#8b5cf6}
+.prop-row input[type=color]{width:32px;height:28px;border:1px solid #e9e5f5;border-radius:.35rem;padding:1px;cursor:pointer;background:none}
+.prop-row input[type=range]{flex:1;accent-color:#7c3aed}
+.prop-row textarea{resize:vertical;min-height:50px}
+.builder-status{height:36px;background:#fff;border-top:1px solid #e9e5f5;display:flex;align-items:center;padding:0 1rem;gap:1.5rem;font-size:.72rem;color:#9f97b0;flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#10b981;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Preview page */
+#previewPage{min-height:100vh;background:#f8f7ff}
+.preview-header{background:#fff;border-bottom:1px solid #e9e5f5;padding:.75rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.preview-canvas{position:relative;margin:2rem auto;box-shadow:0 8px 40px rgba(124,58,237,.08);border-radius:4px;overflow:hidden}
+
+/* Empty state */
+.empty-s{text-align:center;padding:3rem 1rem;color:#9f97b0}
+.empty-s svg{margin:0 auto .75rem;opacity:.35}
+
+/* Scrollbar global */
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#ddd6fe;border-radius:10px}::-webkit-scrollbar-thumb:hover{background:#c4b5fd}
+@media(max-width:768px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main{margin-left:0;padding:1rem;padding-top:3.5rem}.menu-tog{display:flex!important}.builder-tools{width:50px}.props-panel{width:220px}}
+</style>
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="bg-glow"></div>
+<div class="bg-dots"></div>
+<div class="bg-glow"></div>
+<div class="toast" id="toast"></div>
 
-  <div class="toast" id="toast"></div>
-
-  <div class="modal-overlay" id="shareModal">
-    <div class="modal-content p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">Share Portfolio Link</h3>
-        <button class="btn-ghost" onclick="closeModal('shareModal')"><i data-lucide="x"></i></button>
-      </div>
-      <p class="text-sm text-zinc-400 mb-3">Copy and share this public link:</p>
-      <div class="glass-light p-4 rounded-xl mb-4 share-link" id="shareLink"></div>
-      <button class="btn-primary w-full justify-center" onclick="copyShareLink()"><i data-lucide="copy"></i> Copy Link</button>
+<!-- ==================== PREVIEW PAGE ==================== -->
+<div id="previewPage" style="display:none">
+  <div class="preview-header">
+    <div style="display:flex;align-items:center;gap:.6rem">
+      <div style="width:32px;height:32px;border-radius:.55rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:.9rem">ε</div>
+      <span style="font-weight:700;font-size:.95rem;color:#1a1033">Epsilon Portfolio</span>
     </div>
+    <span style="font-size:.78rem;color:#9f97b0" id="previewViews"></span>
   </div>
+  <div id="previewContainer" style="display:flex;justify-content:center;padding:2rem 1rem"></div>
+</div>
 
-  <button class="menu-toggle" onclick="toggleSidebar()"><i data-lucide="menu"></i></button>
+<!-- ==================== AUTH PAGE ==================== -->
+<div id="authPage" style="display:none">
+  <div class="auth-card">
+    <div style="padding:2rem 1.75rem 0;text-align:center">
+      <div style="width:52px;height:52px;border-radius:.9rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);margin:0 auto .85rem;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;color:#fff">ε</div>
+      <h1 style="font-size:1.6rem;font-weight:800;background:linear-gradient(135deg,#7c3aed,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Epsilon Portfolio</h1>
+      <p style="font-size:.8rem;color:#9f97b0;margin-top:.2rem">Build & share stunning portfolios</p>
+    </div>
+    <div class="auth-tabs" style="margin-top:1.15rem">
+      <div class="auth-tab active" onclick="switchAuth('si')">Sign In</div>
+      <div class="auth-tab" onclick="switchAuth('su')">Sign Up</div>
+    </div>
+    <form class="auth-form active" id="siForm" onsubmit="handleSignIn(event)">
+      <div style="display:flex;flex-direction:column;gap:.75rem">
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Email</label><input type="email" class="inp" id="siEmail" placeholder="you@example.com" required></div>
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Password</label><input type="password" class="inp" id="siPass" placeholder="Min 6 characters" required></div>
+        <button type="submit" class="btn-p" style="width:100%;justify-content:center;margin-top:.35rem" id="siBtn">Sign In</button>
+      </div>
+      <p id="siErr" style="color:#dc2626;font-size:.8rem;margin-top:.65rem;text-align:center;display:none"></p>
+    </form>
+    <form class="auth-form" id="suForm" onsubmit="handleSignUp(event)">
+      <div style="display:flex;flex-direction:column;gap:.6rem">
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Full Name</label><input type="text" class="inp" id="suName" placeholder="John Doe" required></div>
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Email</label><input type="email" class="inp" id="suEmail" placeholder="you@example.com" required></div>
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Password</label><input type="password" class="inp" id="suPass" placeholder="Min 6 characters" required minlength="6"></div>
+        <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Confirm Password</label><input type="password" class="inp" id="suConf" placeholder="Repeat password" required></div>
+        <button type="submit" class="btn-p" style="width:100%;justify-content:center;margin-top:.35rem" id="suBtn">Create Account</button>
+      </div>
+      <p id="suErr" style="color:#dc2626;font-size:.8rem;margin-top:.65rem;text-align:center;display:none"></p>
+    </form>
+    <div style="padding:0 1.75rem 1.25rem;text-align:center"><p style="font-size:.68rem;color:#b8b0cc">By continuing, you agree to our Terms of Service</p></div>
+  </div>
+</div>
+
+<!-- ==================== APP PAGE ==================== -->
+<div id="appPage" style="display:none">
+  <button class="menu-tog" onclick="toggleSidebar()" id="menuTog">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+  </button>
 
   <nav class="sidebar" id="sidebar">
-    <div class="p-5 border-b border-purple-500/10">
-      <div class="flex items-center gap-3">
-        <div class="avatar">ε</div>
-        <div>
-          <div class="font-extrabold text-white text-lg">Epsilon Portfolio</div>
-          <div class="text-xs uppercase tracking-[.18em] text-zinc-500">Builder</div>
-        </div>
+    <div style="padding:1.25rem 1rem;border-bottom:1px solid #f0eef5">
+      <div style="display:flex;align-items:center;gap:.65rem">
+        <div style="width:36px;height:36px;border-radius:.6rem;background:linear-gradient(135deg,#7c3aed,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:900;color:#fff">ε</div>
+        <div><div style="font-size:1rem;font-weight:800;color:#1a1033">Epsilon</div><div style="font-size:.6rem;color:#9f97b0;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Portfolio</div></div>
       </div>
     </div>
-    <div class="py-3 flex-1">
-      <button class="nav-btn active-nav" onclick="navigateTo('homeSection',this)"><i data-lucide="house"></i>Home</button>
-      <button class="nav-btn" onclick="navigateTo('builderSection',this)"><i data-lucide="layout-template"></i>Builder</button>
-      <button class="nav-btn" onclick="navigateTo('myPortfoliosSection',this)"><i data-lucide="folder-kanban"></i>My Portfolios</button>
-      <button class="nav-btn" onclick="navigateTo('templatesSection',this)"><i data-lucide="wand-sparkles"></i>Templates</button>
-      <button class="nav-btn" onclick="navigateTo('analyticsSection',this)"><i data-lucide="bar-chart-3"></i>Analytics</button>
-      <button class="nav-btn" onclick="navigateTo('profileSection',this)"><i data-lucide="user"></i>Profile</button>
+    <div style="padding:.6rem 0;flex:1">
+      <button class="nav-btn act" data-sec="homeSec" onclick="navTo('homeSec',this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Home
+      </button>
+      <button class="nav-btn" data-sec="portSec" onclick="navTo('portSec',this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>My Portfolios
+      </button>
+      <button class="nav-btn" data-sec="tmplSec" onclick="navTo('tmplSec',this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>Templates
+      </button>
+      <div class="divider" style="margin:.4rem .75rem"></div>
+      <button class="nav-btn" data-sec="profSec" onclick="navTo('profSec',this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile
+      </button>
     </div>
-    <div class="p-4 border-t border-purple-500/10">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="avatar" id="sidebarAvatar">E</div>
-        <div class="min-w-0">
-          <div class="text-sm font-semibold text-white truncate" id="sidebarName">Epsilon User</div>
-          <div class="text-xs text-zinc-500 truncate" id="sidebarEmail">guest@epsilon.dev</div>
-        </div>
+    <div style="padding:.85rem 1rem;border-top:1px solid #f0eef5">
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem">
+        <div class="avatar avatar-sm" id="sbAvatar">E</div>
+        <div style="min-width:0"><div style="font-size:.78rem;font-weight:600;color:#1a1033;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="sbName">User</div><div style="font-size:.65rem;color:#9f97b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="sbEmail">user@email.com</div></div>
       </div>
-      <button class="btn-ghost w-full border border-purple-500/10" onclick="handleSignOut()"><i data-lucide="log-out"></i> Sign Out</button>
+      <button onclick="handleSignOut()" class="btn-g" style="width:100%;justify-content:center;display:flex;align-items:center;gap:.35rem;border:1px solid #e9e5f5;border-radius:.45rem;padding:.45rem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>Sign Out
+      </button>
     </div>
   </nav>
 
-  <div class="main-content" id="mainContent">
-    <div class="section active" id="homeSection">
-      <div class="glass rounded-2xl p-8 mb-6 relative overflow-hidden">
-        <div class="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-purple-500/10"></div>
-        <h1 class="text-3xl md:text-4xl font-black text-white mb-3">Build your purple-white portfolio</h1>
-        <p class="text-zinc-400 max-w-3xl leading-relaxed">
-          Create interactive portfolio pages with buttons, inputs, images, videos, text, headers, links, divs, spans, and footers. Save every element as JSON in Supabase and share a public link instantly.
-        </p>
-        <div class="flex flex-wrap gap-3 mt-6">
-          <button class="btn-primary" onclick="navigateTo('builderSection',document.querySelector('[data-nav=\"builder\"]'))"><i data-lucide="sparkles"></i> Start Building</button>
-          <button class="btn-outline" onclick="navigateTo('templatesSection',document.querySelector('[data-nav=\"templates\"]'))"><i data-lucide="layers-3"></i> View Templates</button>
-        </div>
+  <div class="main" id="mainContent">
+    <!-- HOME -->
+    <div class="sec act" id="homeSec">
+      <div style="background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(167,139,250,.05));border:1px solid #ede9fe;border-radius:1.15rem;padding:2.25rem;position:relative;overflow:hidden;margin-bottom:1.75rem">
+        <div style="position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(124,58,237,.06)"></div>
+        <h1 style="font-size:1.6rem;font-weight:800;color:#1a1033;margin-bottom:.4rem;position:relative">Welcome back, <span id="homeName" style="color:#7c3aed">User</span></h1>
+        <p style="font-size:.85rem;color:#6b6580;max-width:520px;position:relative;line-height:1.6">Build interactive portfolios with drag-and-drop elements. Share them with a single link.</p>
       </div>
-
-      <div class="grid md:grid-cols-4 gap-4 mb-6">
-        <div class="stat"><div class="text-xs text-zinc-500">Portfolios</div><div class="text-2xl font-black text-white" id="statPortfolios">0</div></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Elements</div><div class="text-2xl font-black text-white" id="statElements">0</div></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Space Used</div><div class="text-2xl font-black text-white" id="statSpace">0 KB</div></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Public Views</div><div class="text-2xl font-black text-white" id="statViews">0</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.85rem;margin-bottom:1.75rem">
+        <div class="stat-c"><div style="display:flex;align-items:center;gap:.65rem"><div style="width:40px;height:40px;border-radius:.65rem;background:#f5f3ff;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div><div><div style="font-size:1.2rem;font-weight:800;color:#1a1033" id="stPort">0</div><div style="font-size:.66rem;color:#9f97b0;font-weight:600">Portfolios</div></div></div></div>
+        <div class="stat-c"><div style="display:flex;align-items:center;gap:.65rem"><div style="width:40px;height:40px;border-radius:.65rem;background:#f0fdf4;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg></div><div><div style="font-size:1.2rem;font-weight:800;color:#1a1033" id="stPub">0</div><div style="font-size:.66rem;color:#9f97b0;font-weight:600">Published</div></div></div></div>
+        <div class="stat-c"><div style="display:flex;align-items:center;gap:.65rem"><div style="width:40px;height:40px;border-radius:.65rem;background:#fefce8;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ca8a04" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div><div><div style="font-size:1.2rem;font-weight:800;color:#1a1033" id="stViews">0</div><div style="font-size:.66rem;color:#9f97b0;font-weight:600">Total Views</div></div></div></div>
+        <div class="stat-c"><div style="display:flex;align-items:center;gap:.65rem"><div style="width:40px;height:40px;border-radius:.65rem;background:#fef2f2;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div><div style="font-size:1.2rem;font-weight:800;color:#1a1033" id="stSize">0 B</div><div style="font-size:.66rem;color:#9f97b0;font-weight:600">Total Size</div></div></div></div>
       </div>
-
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">Smart features</h3>
-          <p class="text-sm text-zinc-400 leading-6">Autosave, duplicate portfolio, template presets, live size meter, public share links, and element drag/resize on canvas.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+        <div class="card" style="padding:1.35rem;cursor:pointer" onclick="navTo('portSec',document.querySelector('[data-sec=portSec]'))">
+          <div style="display:flex;align-items:center;gap:.85rem;margin-bottom:.85rem"><div style="width:44px;height:44px;border-radius:.85rem;background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(167,139,250,.08));display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg></div><div><h3 style="font-size:.95rem;font-weight:700;color:#1a1033">Create Portfolio</h3><p style="font-size:.73rem;color:#9f97b0">Start from scratch</p></div></div>
+          <p style="font-size:.8rem;color:#6b6580;line-height:1.55">Add headings, text, buttons, images, videos, inputs, links, footers and more with full control over positioning and styling.</p>
         </div>
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">What you can add</h3>
-          <p class="text-sm text-zinc-400 leading-6">Header, footer, div, span, p, button, input, image, video, and link elements with position, size, colors, and text settings.</p>
-        </div>
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">Storage model</h3>
-          <p class="text-sm text-zinc-400 leading-6">Each portfolio stores a JSON array in Supabase, so it loads fast and can be rendered anywhere from one share link.</p>
+        <div class="card" style="padding:1.35rem;cursor:pointer" onclick="navTo('tmplSec',document.querySelector('[data-sec=tmplSec]'))">
+          <div style="display:flex;align-items:center;gap:.85rem;margin-bottom:.85rem"><div style="width:44px;height:44px;border-radius:.85rem;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(196,181,253,.08));display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div><div><h3 style="font-size:.95rem;font-weight:700;color:#1a1033">Use a Template</h3><p style="font-size:.73rem;color:#9f97b0">Quick start with presets</p></div></div>
+          <p style="font-size:.8rem;color:#6b6580;line-height:1.55">Choose from pre-built portfolio layouts. Customize everything after applying — perfect for getting started fast.</p>
         </div>
       </div>
     </div>
 
-    <div class="section" id="builderSection">
-      <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-        <div>
-          <h2 class="text-2xl font-black text-white">Portfolio Builder</h2>
-          <p class="text-sm text-zinc-500">Design with live canvas and JSON-backed elements</p>
-        </div>
-        <div class="flex gap-2 flex-wrap">
-          <button class="btn-outline btn-sm" onclick="savePortfolio()"><i data-lucide="save"></i> Save</button>
-          <button class="btn-outline btn-sm" onclick="loadSelectedTemplate('modern')"><i data-lucide="wand-sparkles"></i> Use Template</button>
-          <button class="btn-primary btn-sm" onclick="openShareModal()"><i data-lucide="share-2"></i> Share</button>
-        </div>
+    <!-- MY PORTFOLIOS -->
+    <div class="sec" id="portSec">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.75rem">
+        <div><h2 style="font-size:1.35rem;font-weight:800;color:#1a1033;margin-bottom:.15rem">My Portfolios</h2><p style="font-size:.82rem;color:#9f97b0">Manage and share your portfolio pages</p></div>
+        <button class="btn-p" onclick="openNewPortModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New Portfolio</button>
       </div>
-
-      <div class="grid md:grid-cols-4 gap-4 mb-5">
-        <div class="stat"><div class="text-xs text-zinc-500">Portfolio Size</div><div class="text-xl font-black text-white" id="portfolioSizeText">0 KB</div><div class="h-2 bg-white/10 rounded-full mt-3 overflow-hidden"><div id="sizeBar" class="h-full bg-gradient-to-r from-purple-600 to-fuchsia-400" style="width:0%"></div></div></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Canvas Width</div><input type="range" min="600" max="1600" value="1200" id="canvasWidth" oninput="updateCanvasSize()" class="w-full mt-2"></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Canvas Height</div><input type="range" min="500" max="2600" value="1400" id="canvasHeight" oninput="updateCanvasSize()" class="w-full mt-2"></div>
-        <div class="stat"><div class="text-xs text-zinc-500">Portfolio Link</div><div class="text-xs text-purple-200 mt-2 truncate" id="currentShareText">Not saved yet</div></div>
-      </div>
-
-      <div class="canvas-wrap">
-        <div class="card p-4">
-          <h3 class="text-white font-bold mb-3">Add Elements</h3>
-          <div class="space-y-2">
-            <button class="btn-outline w-full justify-center" onclick="addElement('header')">Header</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('p')">Paragraph</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('button')">Button</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('input')">Input</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('div')">Div</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('span')">Span</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('link')">Link</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('image')">Image</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('video')">Video</button>
-            <button class="btn-outline w-full justify-center" onclick="addElement('footer')">Footer</button>
-          </div>
-        </div>
-
-        <div class="builder-canvas card" id="builderCanvas"></div>
-
-        <div class="card p-4">
-          <h3 class="text-white font-bold mb-3">Element Settings</h3>
-          <div id="settingsPanel" class="text-sm text-zinc-500">Select an element</div>
-          <div class="border-t border-purple-500/10 mt-4 pt-4">
-            <button class="btn-danger w-full justify-center" onclick="deleteSelectedElement()">Delete Selected</button>
-          </div>
-        </div>
+      <div id="portGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem"></div>
+      <div id="portEmpty" class="empty-s" style="display:none">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <p style="font-size:.9rem;font-weight:600;margin-bottom:.3rem">No portfolios yet</p>
+        <p style="font-size:.8rem">Create your first portfolio to get started</p>
       </div>
     </div>
 
-    <div class="section" id="myPortfoliosSection">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-2xl font-black text-white">My Portfolios</h2>
-          <p class="text-sm text-zinc-500">Edit, duplicate, share, and track portfolio usage</p>
-        </div>
-        <button class="btn-outline btn-sm" onclick="loadPortfolios()"><i data-lucide="refresh-cw"></i> Refresh</button>
-      </div>
-      <div id="portfolioList" class="grid gap-4"></div>
+    <!-- TEMPLATES -->
+    <div class="sec" id="tmplSec">
+      <div style="margin-bottom:1.5rem"><h2 style="font-size:1.35rem;font-weight:800;color:#1a1033;margin-bottom:.15rem">Templates</h2><p style="font-size:.82rem;color:#9f97b0">Start with a pre-built layout and customize it</p></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem" id="tmplGrid"></div>
     </div>
 
-    <div class="section" id="templatesSection">
-      <div class="mb-4">
-        <h2 class="text-2xl font-black text-white">Templates</h2>
-        <p class="text-sm text-zinc-500">Quick-start layouts for fast portfolio creation</p>
-      </div>
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">Modern</h3>
-          <p class="text-sm text-zinc-400 mb-4">Hero, about, skills, projects, footer.</p>
-          <button class="btn-primary btn-sm" onclick="loadSelectedTemplate('modern')">Load</button>
+    <!-- PROFILE -->
+    <div class="sec" id="profSec">
+      <div style="max-width:500px"><h2 style="font-size:1.35rem;font-weight:800;color:#1a1033;margin-bottom:1.25rem">Profile Settings</h2>
+        <div style="display:flex;flex-direction:column;gap:.85rem">
+          <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Full Name</label><input type="text" class="inp" id="profName"></div>
+          <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Email</label><input type="email" class="inp" id="profEmail" disabled style="opacity:.6"></div>
+          <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Phone</label><input type="tel" class="inp" id="profPhone" placeholder="+254 712..."></div>
+          <div><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Location</label><input type="text" class="inp" id="profLoc" placeholder="Nairobi, KE"></div>
+          <button class="btn-p" style="width:fit-content;margin-top:.35rem" onclick="saveProfile()">Save Changes</button>
         </div>
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">Minimal</h3>
-          <p class="text-sm text-zinc-400 mb-4">Clean header, intro, contact button, footer.</p>
-          <button class="btn-primary btn-sm" onclick="loadSelectedTemplate('minimal')">Load</button>
-        </div>
-        <div class="card p-5">
-          <h3 class="text-white font-bold mb-2">Creator</h3>
-          <p class="text-sm text-zinc-400 mb-4">Media-rich layout with video and links.</p>
-          <button class="btn-primary btn-sm" onclick="loadSelectedTemplate('creator')">Load</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="section" id="analyticsSection">
-      <div class="mb-4">
-        <h2 class="text-2xl font-black text-white">Analytics</h2>
-        <p class="text-sm text-zinc-500">Track size, visits, and element usage</p>
-      </div>
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-5"><div class="text-xs text-zinc-500">JSON Size</div><div class="text-2xl font-black text-white" id="analyticsJsonSize">0 KB</div></div>
-        <div class="card p-5"><div class="text-xs text-zinc-500">Element Count</div><div class="text-2xl font-black text-white" id="analyticsCount">0</div></div>
-        <div class="card p-5"><div class="text-xs text-zinc-500">Average Element Size</div><div class="text-2xl font-black text-white" id="analyticsAvgSize">0 B</div></div>
-      </div>
-    </div>
-
-    <div class="section" id="profileSection">
-      <div class="mb-4">
-        <h2 class="text-2xl font-black text-white">Profile</h2>
-        <p class="text-sm text-zinc-500">Manage account and builder preferences</p>
-      </div>
-      <div class="card p-5 max-w-2xl">
-        <div class="grid md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-xs font-semibold text-zinc-400 mb-2 block">Full Name</label>
-            <input class="input-field" id="profileNameInput" placeholder="Your name">
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-zinc-400 mb-2 block">Email</label>
-            <input class="input-field" id="profileEmailInput" disabled>
-          </div>
-        </div>
-        <button class="btn-primary mt-4" onclick="saveProfile()">Save Profile</button>
       </div>
     </div>
   </div>
+</div>
+
+<!-- ==================== BUILDER ==================== -->
+<div class="builder-wrap" id="builderWrap">
+  <div class="builder-header">
+    <button class="btn-g" onclick="exitBuilder()" style="display:flex;align-items:center;gap:.3rem">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>Back
+    </button>
+    <div class="divider" style="margin:0;width:1px;height:24px"></div>
+    <input type="text" class="inp" id="builderName" style="width:200px;font-weight:600;font-size:.85rem;padding:.4rem .7rem;border-color:transparent" onfocus="this.style.borderColor='#ddd6fe'" onblur="this.style.borderColor='transparent';savePortfolio()">
+    <div style="flex:1"></div>
+    <span style="font-size:.72rem;color:#9f97b0" id="builderSaveStatus">Saved</span>
+    <button class="btn-o btn-sm" onclick="togglePreviewInline()">Preview</button>
+    <button class="btn-o btn-sm" onclick="exportHTML()">Export HTML</button>
+    <button class="btn-p btn-sm" onclick="publishPortfolio()" id="pubBtn">Publish</button>
+  </div>
+  <div class="builder-body">
+    <div class="builder-tools" id="builderTools"></div>
+    <div class="canvas-area" id="canvasArea">
+      <div class="builder-canvas" id="builderCanvas"></div>
+    </div>
+    <div class="props-panel" id="propsPanel">
+      <div class="empty-s" style="padding:2rem .5rem"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><p style="font-size:.8rem;font-weight:500;margin-top:.5rem">Select an element</p><p style="font-size:.72rem">Click on any element on the canvas to edit its properties</p></div>
+    </div>
+  </div>
+  <div class="builder-status">
+    <div style="display:flex;align-items:center;gap:.35rem"><div class="status-dot"></div><span id="bStatusElems">0 elements</span></div>
+    <span id="bStatusSize">0 B</span>
+    <span id="bStatusCanvas">1200 x 900</span>
+    <div style="flex:1"></div>
+    <span>Canvas BG:</span>
+    <input type="color" value="#ffffff" id="canvasBgPicker" style="width:22px;height:18px;border:1px solid #e9e5f5;border-radius:3px;padding:0;cursor:pointer" onchange="updateCanvasBg(this.value)">
+  </div>
+</div>
+
+<!-- ==================== NEW PORTFOLIO MODAL ==================== -->
+<div class="modal-ov" id="newPortModal">
+  <div class="modal-c" style="padding:1.75rem">
+    <h3 style="font-size:1.1rem;font-weight:700;color:#1a1033;margin-bottom:.25rem">New Portfolio</h3>
+    <p style="font-size:.8rem;color:#9f97b0;margin-bottom:1.25rem">Give your portfolio a name to get started</p>
+    <div style="margin-bottom:1rem"><label style="font-size:.72rem;font-weight:600;color:#6b6580;display:block;margin-bottom:.3rem">Portfolio Name</label><input type="text" class="inp" id="newPortName" placeholder="My Portfolio" autofocus></div>
+    <div style="display:flex;gap:.6rem;justify-content:flex-end">
+      <button class="btn-o btn-sm" onclick="closeModal('newPortModal')">Cancel</button>
+      <button class="btn-p btn-sm" onclick="createPortfolio()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== INLINE PREVIEW MODAL ==================== -->
+<div class="modal-ov" id="previewModal" style="padding:0">
+  <div style="width:100%;height:100%;background:#f0eef5;display:flex;flex-direction:column">
+    <div style="height:48px;background:#fff;border-bottom:1px solid #e9e5f5;display:flex;align-items:center;padding:0 1rem;gap:.75rem;flex-shrink:0">
+      <span style="font-weight:700;font-size:.9rem;color:#1a1033">Preview</span>
+      <div style="flex:1"></div>
+      <button class="btn-g" onclick="closeModal('previewModal')">Close</button>
+    </div>
+    <div style="flex:1;overflow:auto;display:flex;justify-content:center;padding:1.5rem" id="previewInlineContainer"></div>
+  </div>
+</div>
 
 <script>
+/* ==================== SUPABASE ==================== */
 const { createClient } = supabase;
 const supabaseClient = createClient(
     'https://ycpteixmladknxndneho.supabase.co',
@@ -272,550 +346,846 @@ const supabaseClient = createClient(
     { auth: { persistSession: true, storageKey: 'zh-auth' } }
 );
 
+/* ==================== STATE ==================== */
 let currentUser = null;
-let currentProfile = null;
+let userProfile = null;
 let portfolios = [];
-let selectedPortfolioId = null;
-let selectedElementId = null;
+let currentPortfolio = null;
+let elements = [];
+let selectedId = null;
+let isDragging = false;
+let isResizing = false;
+let resizeCorner = '';
+let dragOff = { x: 0, y: 0 };
+let resizeStart = {};
 
-const elementDefaults = {
-  header: { tag: 'header', text: 'Your Name', x: 60, y: 40, w: 420, h: 70, color: '#5b21b6', bg: 'transparent', fontSize: 44, fontWeight: 800, radius: 0 },
-  p: { tag: 'p', text: 'Write your introduction here.', x: 60, y: 130, w: 420, h: 70, color: '#111827', bg: 'transparent', fontSize: 18, fontWeight: 400, radius: 0 },
-  button: { tag: 'button', text: 'Contact Me', x: 60, y: 220, w: 170, h: 48, color: '#ffffff', bg: '#7c3aed', fontSize: 16, fontWeight: 700, radius: 14 },
-  input: { tag: 'input', text: '', placeholder: 'Input field', x: 60, y: 290, w: 260, h: 48, color: '#111827', bg: '#ffffff', fontSize: 15, fontWeight: 400, radius: 12 },
-  div: { tag: 'div', text: 'Content block', x: 60, y: 360, w: 260, h: 120, color: '#111827', bg: '#f3e8ff', fontSize: 16, fontWeight: 500, radius: 16 },
-  span: { tag: 'span', text: 'Tag text', x: 60, y: 500, w: 140, h: 34, color: '#7c3aed', bg: '#f5f3ff', fontSize: 14, fontWeight: 700, radius: 999 },
-  link: { tag: 'a', text: 'Visit my site', x: 60, y: 550, w: 160, h: 34, color: '#7c3aed', bg: 'transparent', fontSize: 15, fontWeight: 700, radius: 0 },
-  image: { tag: 'img', src: 'https://picsum.photos/seed/epsilon/600/400', alt: 'Portfolio image', x: 520, y: 60, w: 340, h: 220, radius: 16 },
-  video: { tag: 'video', src: 'https://www.w3schools.com/html/mov_bbb.mp4', x: 520, y: 310, w: 340, h: 220, radius: 16 },
-  footer: { tag: 'footer', text: '© 2026 Epsilon Portfolio', x: 60, y: 650, w: 800, h: 70, color: '#ffffff', bg: '#2e1065', fontSize: 16, fontWeight: 600, radius: 18 }
+/* ==================== ELEMENT DEFAULTS ==================== */
+const ELEMS = {
+  h1:     { label:'H1',     w:420, h:56,  text:'Heading 1',              fs:32, fw:'800', tc:'#1a1033', bg:'transparent', br:0 },
+  h2:     { label:'H2',     w:360, h:44,  text:'Heading 2',              fs:24, fw:'700', tc:'#1a1033', bg:'transparent', br:0 },
+  h3:     { label:'H3',     w:300, h:36,  text:'Heading 3',              fs:20, fw:'600', tc:'#1a1033', bg:'transparent', br:0 },
+  p:      { label:'P',      w:400, h:70,  text:'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.', fs:15, fw:'400', tc:'#374151', bg:'transparent', br:0 },
+  span:   { label:'Span',   w:160, h:28,  text:'Inline text element',    fs:13, fw:'500', tc:'#7c3aed', bg:'transparent', br:0 },
+  button: { label:'Btn',    w:160, h:46,  text:'Click Me',               fs:14, fw:'600', tc:'#ffffff', bg:'#7c3aed', br:8, pad:'0 24px' },
+  input:  { label:'Inp',    w:280, h:42,  text:'', ph:'Enter text...',   fs:14, fw:'400', tc:'#1a1033', bg:'#ffffff', bc:'#d1d5db', bw:1, br:6 },
+  image:  { label:'Img',    w:320, h:200, text:'', src:'https://picsum.photos/seed/eps'+Date.now()+'/640/400', bg:'#f3f4f6', br:8 },
+  video:  { label:'Vid',    w:400, h:225, text:'', src:'',               bg:'#000000', br:8 },
+  link:   { label:'Link',   w:140, h:28,  text:'Click here',             fs:14, fw:'500', tc:'#7c3aed', bg:'transparent', br:0, href:'#' },
+  div:    { label:'Div',    w:300, h:180, text:'',                       bg:'#f5f3ff', bc:'#ddd6fe', bw:1, br:10 },
+  section:{ label:'Sec',    w:800, h:280, text:'',                       bg:'#ffffff', bc:'#e9e5f5', bw:1, br:0 },
+  header: { label:'Hdr',    w:800, h:64,  text:'My Portfolio',           fs:18, fw:'700', tc:'#1a1033', bg:'#ffffff', bc:'#e9e5f5', bw:0, br:0, pad:'0 24px', ta:'left' },
+  footer: { label:'Ftr',    w:800, h:80,  text:'© 2025 My Portfolio. All rights reserved.', fs:13, fw:'400', tc:'#ffffff', bg:'#1a1033', br:0, pad:'0 24px', ta:'center' }
 };
 
-function showToast(msg, type='info') {
+/* ==================== TEMPLATES ==================== */
+const TEMPLATES = [
+  {
+    name: 'Personal Portfolio',
+    desc: 'Clean layout with hero, about, projects, and footer sections',
+    color: '#7c3aed',
+    elements: [
+      { type:'header', x:0, y:0, width:1200, height:64, text:'John Doe — Developer', fontSize:18, fontWeight:'700', textColor:'#1a1033', bgColor:'#ffffff', borderColor:'#e9e5f5', borderWidth:0, borderRadius:0, padding:'0 32px', textAlign:'left', zIndex:1 },
+      { type:'h1', x:60, y:120, width:600, height:60, text:'Hi, I build things for the web.', fontSize:36, fontWeight:'800', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'p', x:60, y:200, width:500, height:60, text:'Full-stack developer passionate about creating elegant, performant web experiences.', fontSize:16, fontWeight:'400', textColor:'#6b6580', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'button', x:60, y:280, width:180, height:48, text:'View Projects', fontSize:15, fontWeight:'600', textColor:'#ffffff', bgColor:'#7c3aed', borderRadius:8, padding:'0 24px', zIndex:2 },
+      { type:'button', x:260, y:280, width:160, height:48, text:'Contact Me', fontSize:15, fontWeight:'600', textColor:'#7c3aed', bgColor:'transparent', borderColor:'#7c3aed', borderWidth:2, borderRadius:8, padding:'0 24px', zIndex:2 },
+      { type:'h2', x:60, y:400, width:400, height:44, text:'Featured Projects', fontSize:26, fontWeight:'700', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'div', x:60, y:470, width:340, height:260, bgColor:'#f5f3ff', borderColor:'#ede9fe', borderWidth:1, borderRadius:12, zIndex:1 },
+      { type:'image', x:80, y:490, width:300, height:160, src:'https://picsum.photos/seed/proj1/600/320', bgColor:'#f3f4f6', borderRadius:8, zIndex:2 },
+      { type:'h3', x:80, y:660, width:300, height:30, text:'Project Alpha', fontSize:17, fontWeight:'600', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'p', x:80, y:690, width:300, height:24, text:'A modern web application built with React', fontSize:13, fontWeight:'400', textColor:'#9f97b0', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'div', x:430, y:470, width:340, height:260, bgColor:'#f5f3ff', borderColor:'#ede9fe', borderWidth:1, borderRadius:12, zIndex:1 },
+      { type:'image', x:450, y:490, width:300, height:160, src:'https://picsum.photos/seed/proj2/600/320', bgColor:'#f3f4f6', borderRadius:8, zIndex:2 },
+      { type:'h3', x:450, y:660, width:300, height:30, text:'Project Beta', fontSize:17, fontWeight:'600', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'p', x:450, y:690, width:300, height:24, text:'E-commerce platform with payment integration', fontSize:13, fontWeight:'400', textColor:'#9f97b0', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'footer', x:0, y:820, width:1200, height:80, text:'© 2025 John Doe. Built with Epsilon Portfolio.', fontSize:13, fontWeight:'400', textColor:'#ffffff', bgColor:'#1a1033', borderRadius:0, padding:'0 32px', textAlign:'center', zIndex:1 }
+    ]
+  },
+  {
+    name: 'Minimal Landing',
+    desc: 'Sleek landing page with hero section, features grid, and CTA',
+    color: '#059669',
+    elements: [
+      { type:'header', x:0, y:0, width:1200, height:64, text:'ProductName', fontSize:20, fontWeight:'800', textColor:'#1a1033', bgColor:'#ffffff', borderColor:'#e9e5f5', borderWidth:0, borderRadius:0, padding:'0 40px', textAlign:'left', zIndex:1 },
+      { type:'button', x:960, y:14, width:140, height:36, text:'Get Started', fontSize:13, fontWeight:'600', textColor:'#ffffff', bgColor:'#059669', borderRadius:6, padding:'0 16px', zIndex:2 },
+      { type:'h1', x:100, y:140, width:700, height:72, text:'Build something amazing today.', fontSize:42, fontWeight:'900', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, textAlign:'left', zIndex:1 },
+      { type:'p', x:100, y:230, width:550, height:50, text:'The all-in-one platform that helps you design, build, and ship your next project faster than ever.', fontSize:17, fontWeight:'400', textColor:'#6b6580', bgColor:'transparent', borderRadius:0, textAlign:'left', zIndex:1 },
+      { type:'input', x:100, y:300, width:320, height:48, placeholder:'Enter your email', fontSize:15, fontWeight:'400', textColor:'#1a1033', bgColor:'#ffffff', borderColor:'#d1d5db', borderWidth:1, borderRadius:8, zIndex:1 },
+      { type:'button', x:440, y:300, width:140, height:48, text:'Subscribe', fontSize:15, fontWeight:'600', textColor:'#ffffff', bgColor:'#059669', borderRadius:8, padding:'0 20px', zIndex:2 },
+      { type:'h2', x:100, y:420, width:400, height:40, text:'Why choose us?', fontSize:24, fontWeight:'700', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'div', x:100, y:480, width:340, height:160, bgColor:'#f0fdf4', borderColor:'#bbf7d0', borderWidth:1, borderRadius:12, zIndex:1 },
+      { type:'h3', x:120, y:500, width:300, height:28, text:'Lightning Fast', fontSize:17, fontWeight:'600', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'p', x:120, y:532, width:300, height:48, text:'Optimized for speed. Your content loads instantly, every time.', fontSize:14, fontWeight:'400', textColor:'#6b6580', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'div', x:470, y:480, width:340, height:160, bgColor:'#f5f3ff', borderColor:'#ede9fe', borderWidth:1, borderRadius:12, zIndex:1 },
+      { type:'h3', x:490, y:500, width:300, height:28, text:'Beautiful Design', fontSize:17, fontWeight:'600', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'p', x:490, y:532, width:300, height:48, text:'Pixel-perfect templates that make your brand shine.', fontSize:14, fontWeight:'400', textColor:'#6b6580', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'div', x:840, y:480, width:340, height:160, bgColor:'#fefce8', borderColor:'#fef08a', borderWidth:1, borderRadius:12, zIndex:1 },
+      { type:'h3', x:860, y:500, width:300, height:28, text:'Easy to Use', fontSize:17, fontWeight:'600', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'p', x:860, y:532, width:300, height:48, text:'No coding required. Drag, drop, and publish in minutes.', fontSize:14, fontWeight:'400', textColor:'#6b6580', bgColor:'transparent', borderRadius:0, zIndex:2 },
+      { type:'footer', x:0, y:820, width:1200, height:80, text:'© 2025 ProductName. All rights reserved.', fontSize:13, fontWeight:'400', textColor:'#ffffff', bgColor:'#1a1033', borderRadius:0, padding:'0 40px', textAlign:'center', zIndex:1 }
+    ]
+  },
+  {
+    name: 'Creative Showcase',
+    desc: 'Bold, visual-heavy layout perfect for designers and creatives',
+    color: '#dc2626',
+    elements: [
+      { type:'section', x:0, y:0, width:1200, height:400, bgColor:'#1a1033', borderColor:'transparent', borderWidth:0, borderRadius:0, zIndex:0 },
+      { type:'h1', x:60, y:80, width:800, height:80, text:'Creative Vision.', fontSize:52, fontWeight:'900', textColor:'#ffffff', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'p', x:60, y:170, width:500, height:50, text:'Design. Create. Inspire. Pushing boundaries of visual storytelling.', fontSize:18, fontWeight:'400', textColor:'#a78bfa', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'button', x:60, y:250, width:180, height:50, text:'See My Work', fontSize:15, fontWeight:'600', textColor:'#1a1033', bgColor:'#ffffff', borderRadius:50, padding:'0 28px', zIndex:2 },
+      { type:'image', x:700, y:40, width:440, height:320, src:'https://picsum.photos/seed/creative1/880/640', bgColor:'#2d2654', borderRadius:16, zIndex:1 },
+      { type:'h2', x:60, y:440, width:400, height:40, text:'Selected Work', fontSize:28, fontWeight:'800', textColor:'#1a1033', bgColor:'transparent', borderRadius:0, zIndex:1 },
+      { type:'image', x:60, y:510, width:360, height:240, src:'https://picsum.photos/seed/work1/720/480', bgColor:'#f3f4f6', borderRadius:12, zIndex:1 },
+      { type:'image', x:440, y:510, width:360, height:240, src:'https://picsum.photos/seed/work2/720/480', bgColor:'#f3f4f6', borderRadius:12, zIndex:1 },
+      { type:'image', x:820, y:510, width:360, height:240, src:'https://picsum.photos/seed/work3/720/480', bgColor:'#f3f4f6', borderRadius:12, zIndex:1 },
+      { type:'footer', x:0, y:820, width:1200, height:80, text:'Let\'s create something amazing together. hello@creative.com', fontSize:14, fontWeight:'500', textColor:'#a78bfa', bgColor:'#1a1033', borderRadius:0, padding:'0 40px', textAlign:'center', zIndex:1 }
+    ]
+  }
+];
+
+/* ==================== TOOL DEFINITIONS ==================== */
+const TOOLS = [
+  { type:'h1',     icon:'<text x="9" y="14" font-size="10" font-weight="800" fill="currentColor" text-anchor="middle">H1</text>' },
+  { type:'h2',     icon:'<text x="9" y="14" font-size="9" font-weight="700" fill="currentColor" text-anchor="middle">H2</text>' },
+  { type:'h3',     icon:'<text x="9" y="14" font-size="8" font-weight="600" fill="currentColor" text-anchor="middle">H3</text>' },
+  { type:'p',      icon:'<path d="M4 6h12M4 10h10M4 14h12" stroke="currentColor" stroke-width="1.5" fill="none"/>' },
+  { type:'span',   icon:'<path d="M3 8h8M7 5v6" stroke="currentColor" stroke-width="1.5" fill="none"/>' },
+  { type:'button', icon:'<rect x="2" y="5" width="14" height="8" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>' },
+  { type:'input',  icon:'<rect x="2" y="6" width="14" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5 9.5h8" stroke="currentColor" stroke-width="1"/>' },
+  { type:'image',  icon:'<rect x="2" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="7" cy="8" r="2" stroke="currentColor" stroke-width="1" fill="none"/><path d="M2 13l4-3 3 2 3-3 4 4" stroke="currentColor" stroke-width="1" fill="none"/>' },
+  { type:'video',  icon:'<rect x="2" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><polygon points="9,7 9,12 13,9.5" fill="currentColor"/>' },
+  { type:'link',   icon:'<path d="M8 10h5M10 8l2 2-2 2" stroke="currentColor" stroke-width="1.5" fill="none"/>' },
+  { type:'div',    icon:'<rect x="2" y="3" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-dasharray="2 2"/>' },
+  { type:'section',icon:'<rect x="1" y="2" width="16" height="14" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M1 6h16" stroke="currentColor" stroke-width="1"/>' },
+  { type:'header', icon:'<rect x="1" y="6" width="16" height="6" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/>' },
+  { type:'footer', icon:'<rect x="1" y="6" width="16" height="6" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5 9h6" stroke="currentColor" stroke-width="1"/>' }
+];
+
+/* ==================== UTILITIES ==================== */
+function uid() { return 'e_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36); }
+function slug() { return Math.random().toString(36).substr(2, 8) + Math.random().toString(36).substr(2, 6); }
+function fmtBytes(b) { if(b<1024) return b+' B'; if(b<1048576) return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(1)+' MB'; }
+function calcSize() { return new Blob([JSON.stringify(elements)]).size; }
+
+function toast(msg, type='ok') {
   const t = document.getElementById('toast');
-  t.className = 'toast toast-' + type;
-  t.innerHTML = msg;
-  requestAnimationFrame(() => t.classList.add('show'));
-  clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove('show'), 3000);
+  t.className = 'toast toast-' + type + ' show';
+  t.textContent = msg;
+  setTimeout(() => t.classList.remove('show'), 3000);
 }
 
-function navigateTo(id, btn) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
-  if (btn) btn.classList.add('active-nav');
-  if (window.innerWidth <= 1100) document.getElementById('sidebar').classList.remove('open');
-  lucide.createIcons();
+function openModal(id) { document.getElementById(id).classList.add('act'); }
+function closeModal(id) { document.getElementById(id).classList.remove('act'); }
+
+/* ==================== AUTH ==================== */
+function switchAuth(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='si'?0:1)===i));
+  document.querySelectorAll('.auth-form').forEach((f,i) => f.classList.toggle('active', (tab==='si'?0:1)===i));
+  document.getElementById('siErr').style.display='none';
+  document.getElementById('suErr').style.display='none';
+}
+
+async function handleSignIn(e) {
+  e.preventDefault();
+  const btn = document.getElementById('siBtn');
+  const err = document.getElementById('siErr');
+  btn.disabled = true; btn.textContent = 'Signing in...'; err.style.display='none';
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email: document.getElementById('siEmail').value, password: document.getElementById('siPass').value });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if (error) { err.textContent = error.message; err.style.display='block'; }
+}
+
+async function handleSignUp(e) {
+  e.preventDefault();
+  const name = document.getElementById('suName').value.trim();
+  const email = document.getElementById('suEmail').value.trim();
+  const pass = document.getElementById('suPass').value;
+  const conf = document.getElementById('suConf').value;
+  const btn = document.getElementById('suBtn');
+  const err = document.getElementById('suErr');
+  if (pass !== conf) { err.textContent = 'Passwords do not match'; err.style.display='block'; return; }
+  btn.disabled = true; btn.textContent = 'Creating account...'; err.style.display='none';
+  const { data, error } = await supabaseClient.auth.signUp({ email, password: pass, options: { data: { name } } });
+  btn.disabled = false; btn.textContent = 'Create Account';
+  if (error) { err.textContent = error.message; err.style.display='block'; }
+  else { toast('Account created! Check your email to verify.', 'info'); }
+}
+
+async function handleSignOut() {
+  await supabaseClient.auth.signOut();
+  currentUser = null; userProfile = null;
+  document.getElementById('appPage').style.display = 'none';
+  document.getElementById('authPage').style.display = 'flex';
+}
+
+/* ==================== NAVIGATION ==================== */
+function navTo(sec, btn) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('act'));
+  document.getElementById(sec).classList.add('act');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('act'));
+  if (btn) btn.classList.add('act');
+  if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
+  if (sec === 'portSec') loadPortfolios();
+  if (sec === 'tmplSec') renderTemplates();
+  if (sec === 'profSec') loadProfile();
+  if (sec === 'homeSec') loadHomeStats();
 }
 
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('open');
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.remove('active');
-}
-
-function getInitials(name) {
-  if (!name) return '?';
-  return name.split(' ').map(x => x[0]).join('').toUpperCase().slice(0, 2);
-}
-
-function bytesToKB(bytes) {
-  return (bytes / 1024).toFixed(2) + ' KB';
-}
-
-function esc(s) {
-  if (!s) return '';
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
-}
-
-function updateStats() {
-  const totalElements = portfolios.reduce((a, p) => a + ((p.elements || []).length), 0);
-  const jsonBytes = new Blob([JSON.stringify(portfolios)]).size;
-  document.getElementById('statPortfolios').textContent = portfolios.length;
-  document.getElementById('statElements').textContent = totalElements;
-  document.getElementById('statSpace').textContent = bytesToKB(jsonBytes);
-  document.getElementById('statViews').textContent = portfolios.reduce((a,p)=>a + (p.views || 0), 0);
-  document.getElementById('analyticsJsonSize').textContent = bytesToKB(jsonBytes);
-  document.getElementById('analyticsCount').textContent = totalElements;
-  document.getElementById('analyticsAvgSize').textContent = totalElements ? Math.round(jsonBytes / totalElements) + ' B' : '0 B';
-}
-
-function setUserUI() {
-  const name = currentProfile?.full_name || currentUser?.email || 'Epsilon User';
-  document.getElementById('sidebarName').textContent = name;
-  document.getElementById('sidebarEmail').textContent = currentUser?.email || 'guest@epsilon.dev';
-  document.getElementById('sidebarAvatar').textContent = getInitials(name);
-  document.getElementById('profileNameInput').value = currentProfile?.full_name || '';
-  document.getElementById('profileEmailInput').value = currentUser?.email || '';
-}
-
-async function loadProfile() {
+/* ==================== HOME STATS ==================== */
+async function loadHomeStats() {
   if (!currentUser) return;
-  const { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
-  currentProfile = data || null;
-}
-
-async function checkSession() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session) {
-    currentUser = session.user;
-    await loadProfile();
-    setUserUI();
-    await loadPortfolios();
-  } else {
-    await loadPortfolios();
+  const { data } = await supabaseClient.from('portfolios').select('*').eq('user_id', currentUser.id);
+  if (data) {
+    portfolios = data;
+    document.getElementById('stPort').textContent = data.length;
+    document.getElementById('stPub').textContent = data.filter(p => p.is_published).length;
+    document.getElementById('stViews').textContent = data.reduce((s, p) => s + (p.views || 0), 0);
+    const totalSize = data.reduce((s, p) => s + (p.size_bytes || 0), 0);
+    document.getElementById('stSize').textContent = fmtBytes(totalSize);
   }
 }
 
-function getCurrentCanvasJSON() {
-  return {
-    width: parseInt(document.getElementById('canvasWidth').value, 10),
-    height: parseInt(document.getElementById('canvasHeight').value, 10),
-    elements: Array.from(document.querySelectorAll('.canvas-element')).map(el => ({
-      id: el.dataset.id,
-      tag: el.dataset.tag,
-      text: el.dataset.text || '',
-      src: el.dataset.src || '',
-      href: el.dataset.href || '',
-      placeholder: el.dataset.placeholder || '',
-      x: parseInt(el.style.left, 10) || 0,
-      y: parseInt(el.style.top, 10) || 0,
-      w: parseInt(el.style.width, 10) || el.offsetWidth,
-      h: parseInt(el.style.height, 10) || el.offsetHeight,
-      color: el.dataset.color || '#111827',
-      bg: el.dataset.bg || 'transparent',
-      fontSize: parseInt(el.dataset.fontSize, 10) || 16,
-      fontWeight: parseInt(el.dataset.fontWeight, 10) || 400,
-      radius: parseInt(el.dataset.radius, 10) || 0
-    }))
-  };
+/* ==================== PROFILES ==================== */
+async function loadProfile() {
+  if (!userProfile) return;
+  document.getElementById('profName').value = userProfile.name || '';
+  document.getElementById('profEmail').value = userProfile.email || '';
+  document.getElementById('profPhone').value = userProfile.phone || '';
+  document.getElementById('profLoc').value = userProfile.location || '';
 }
 
-function updateCanvasSize() {
-  const canvas = document.getElementById('builderCanvas');
-  canvas.style.width = document.getElementById('canvasWidth').value + 'px';
-  canvas.style.height = document.getElementById('canvasHeight').value + 'px';
-  updateSizeUI();
+async function saveProfile() {
+  const { error } = await supabaseClient.from('profiles').upsert({ id: userProfile?.id, user_id: currentUser.id, name: document.getElementById('profName').value.trim(), email: currentUser.email, phone: document.getElementById('profPhone').value.trim(), location: document.getElementById('profLoc').value.trim() });
+  if (!error) { toast('Profile saved'); userProfile.name = document.getElementById('profName').value.trim(); updateUserUI(); }
+  else toast(error.message, 'err');
 }
 
-function updateSizeUI() {
-  const json = JSON.stringify(getCurrentCanvasJSON());
-  const bytes = new Blob([json]).size;
-  document.getElementById('portfolioSizeText').textContent = bytesToKB(bytes);
-  document.getElementById('sizeBar').style.width = Math.min(100, bytes / 80) + '%';
+function updateUserUI() {
+  const n = userProfile?.name || currentUser?.email?.split('@')[0] || 'User';
+  document.getElementById('homeName').textContent = n;
+  document.getElementById('sbName').textContent = n;
+  document.getElementById('sbEmail').textContent = currentUser?.email || '';
+  document.getElementById('sbAvatar').textContent = n.charAt(0).toUpperCase();
 }
 
-function renderCanvasFromJSON(data) {
-  const canvas = document.getElementById('builderCanvas');
-  canvas.innerHTML = '';
-  document.getElementById('canvasWidth').value = data?.width || 1200;
-  document.getElementById('canvasHeight').value = data?.height || 1400;
-  updateCanvasSize();
-  (data?.elements || []).forEach(el => addElementFromData(el));
-  updateSizeUI();
-}
+/* ==================== PORTFOLIOS CRUD ==================== */
+function openNewPortModal() { document.getElementById('newPortName').value = ''; openModal('newPortModal'); setTimeout(() => document.getElementById('newPortName').focus(), 100); }
 
-function addElement(type) {
-  const d = { ...elementDefaults[type], id: 'el_' + Date.now() + '_' + Math.random().toString(16).slice(2), type };
-  addElementFromData(d);
-  updateSizeUI();
-}
-
-function addElementFromData(d) {
-  const canvas = document.getElementById('builderCanvas');
-  const el = document.createElement(d.tag === 'link' ? 'a' : d.tag === 'input' ? 'input' : d.tag);
-  el.className = 'canvas-element';
-  el.dataset.id = d.id || ('el_' + Date.now());
-  el.dataset.tag = d.tag;
-  el.dataset.text = d.text || '';
-  el.dataset.src = d.src || '';
-  el.dataset.href = d.href || '';
-  el.dataset.placeholder = d.placeholder || '';
-  el.dataset.color = d.color || '#111827';
-  el.dataset.bg = d.bg || 'transparent';
-  el.dataset.fontSize = d.fontSize || 16;
-  el.dataset.fontWeight = d.fontWeight || 400;
-  el.dataset.radius = d.radius || 0;
-  el.style.left = (d.x || 0) + 'px';
-  el.style.top = (d.y || 0) + 'px';
-  el.style.width = (d.w || 180) + 'px';
-  el.style.height = (d.h || 48) + 'px';
-  el.style.color = d.color || '#111827';
-  el.style.background = d.bg || 'transparent';
-  el.style.fontSize = (d.fontSize || 16) + 'px';
-  el.style.fontWeight = d.fontWeight || 400;
-  el.style.borderRadius = (d.radius || 0) + 'px';
-  el.style.padding = '10px 12px';
-  el.style.display = 'flex';
-  el.style.alignItems = 'center';
-  el.style.justifyContent = 'center';
-  el.style.border = '1px solid rgba(168,85,247,.18)';
-  el.style.overflow = 'hidden';
-  el.style.cursor = 'grab';
-
-  if (d.tag === 'img') {
-    el.innerHTML = `<img src="${esc(d.src)}" alt="${esc(d.alt || '')}" style="width:100%;height:100%;object-fit:cover;border-radius:${d.radius || 0}px">`;
-    el.style.padding = '0';
-    el.style.border = 'none';
-  } else if (d.tag === 'video') {
-    el.innerHTML = `<video src="${esc(d.src)}" controls style="width:100%;height:100%;object-fit:cover;border-radius:${d.radius || 0}px"></video>`;
-    el.style.padding = '0';
-    el.style.border = 'none';
-  } else if (d.tag === 'input') {
-    el.innerHTML = `<input placeholder="${esc(d.placeholder || 'Input')}" class="w-full bg-transparent outline-none text-inherit" style="pointer-events:none">`;
-  } else if (d.tag === 'link') {
-    el.innerHTML = `<a href="${esc(d.href || '#')}" target="_blank" class="underline">${esc(d.text || 'Visit link')}</a>`;
-    el.style.background = 'transparent';
-    el.style.border = 'none';
-  } else {
-    el.textContent = d.text || d.tag;
-  }
-
-  el.addEventListener('click', (e) => { e.stopPropagation(); selectElement(el); });
-  el.addEventListener('mousedown', startDrag);
-  canvas.appendChild(el);
-
-  makeResizable(el);
-  selectElement(el);
-}
-
-function selectElement(el) {
-  document.querySelectorAll('.canvas-element').forEach(x => x.classList.remove('selected'));
-  selectedElementId = el.dataset.id;
-  el.classList.add('selected');
-  renderSettings(el);
-}
-
-function renderSettings(el) {
-  const tag = el.dataset.tag;
-  document.getElementById('settingsPanel').innerHTML = `
-    <div class="space-y-3">
-      <div><label class="text-xs text-zinc-400">Text / Label</label><input id="setText" class="input-field mt-1" value="${esc(el.dataset.text || '')}" oninput="applySettings()"></div>
-      <div><label class="text-xs text-zinc-400">Color</label><input id="setColor" class="input-field mt-1" value="${esc(el.dataset.color || '#111827')}" oninput="applySettings()"></div>
-      <div><label class="text-xs text-zinc-400">Background</label><input id="setBg" class="input-field mt-1" value="${esc(el.dataset.bg || 'transparent')}" oninput="applySettings()"></div>
-      <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-xs text-zinc-400">X</label><input id="setX" class="input-field mt-1" type="number" value="${parseInt(el.style.left,10)||0}" oninput="applySettings()"></div>
-        <div><label class="text-xs text-zinc-400">Y</label><input id="setY" class="input-field mt-1" type="number" value="${parseInt(el.style.top,10)||0}" oninput="applySettings()"></div>
-        <div><label class="text-xs text-zinc-400">W</label><input id="setW" class="input-field mt-1" type="number" value="${parseInt(el.style.width,10)||180}" oninput="applySettings()"></div>
-        <div><label class="text-xs text-zinc-400">H</label><input id="setH" class="input-field mt-1" type="number" value="${parseInt(el.style.height,10)||48}" oninput="applySettings()"></div>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-xs text-zinc-400">Font</label><input id="setFont" class="input-field mt-1" type="number" value="${parseInt(el.dataset.fontSize,10)||16}" oninput="applySettings()"></div>
-        <div><label class="text-xs text-zinc-400">Weight</label><input id="setWeight" class="input-field mt-1" type="number" value="${parseInt(el.dataset.fontWeight,10)||400}" oninput="applySettings()"></div>
-      </div>
-      <div><label class="text-xs text-zinc-400">Radius</label><input id="setRadius" class="input-field mt-1" type="number" value="${parseInt(el.dataset.radius,10)||0}" oninput="applySettings()"></div>
-      ${tag === 'img' || tag === 'video' ? `<div><label class="text-xs text-zinc-400">Source URL</label><input id="setSrc" class="input-field mt-1" value="${esc(el.dataset.src || '')}" oninput="applySettings()"></div>` : ''}
-      ${tag === 'link' ? `<div><label class="text-xs text-zinc-400">Link URL</label><input id="setHref" class="input-field mt-1" value="${esc(el.dataset.href || '')}" oninput="applySettings()"></div>` : ''}
-      ${tag === 'input' ? `<div><label class="text-xs text-zinc-400">Placeholder</label><input id="setPlaceholder" class="input-field mt-1" value="${esc(el.dataset.placeholder || '')}" oninput="applySettings()"></div>` : ''}
-      <div class="text-xs text-zinc-500">Element type: <span class="text-purple-300">${tag}</span></div>
-    </div>
-  `;
-}
-
-function applySettings() {
-  const el = document.querySelector(`.canvas-element[data-id="${selectedElementId}"]`);
-  if (!el) return;
-  const read = id => document.getElementById(id)?.value || '';
-  el.dataset.text = read('setText');
-  el.dataset.color = read('setColor');
-  el.dataset.bg = read('setBg');
-  el.dataset.src = read('setSrc');
-  el.dataset.href = read('setHref');
-  el.dataset.placeholder = read('setPlaceholder');
-  el.dataset.fontSize = read('setFont');
-  el.dataset.fontWeight = read('setWeight');
-  el.dataset.radius = read('setRadius');
-  el.style.left = read('setX') + 'px';
-  el.style.top = read('setY') + 'px';
-  el.style.width = read('setW') + 'px';
-  el.style.height = read('setH') + 'px';
-  el.style.color = el.dataset.color;
-  el.style.background = el.dataset.bg;
-  el.style.fontSize = read('setFont') + 'px';
-  el.style.fontWeight = read('setWeight');
-  el.style.borderRadius = read('setRadius') + 'px';
-  updateElementView(el);
-  updateSizeUI();
-}
-
-function updateElementView(el) {
-  const tag = el.dataset.tag;
-  if (tag === 'img') {
-    el.innerHTML = `<img src="${esc(el.dataset.src)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:${el.dataset.radius}px">`;
-  } else if (tag === 'video') {
-    el.innerHTML = `<video src="${esc(el.dataset.src)}" controls style="width:100%;height:100%;object-fit:cover;border-radius:${el.dataset.radius}px"></video>`;
-  } else if (tag === 'input') {
-    el.innerHTML = `<input placeholder="${esc(el.dataset.placeholder || '')}" class="w-full bg-transparent outline-none text-inherit" style="pointer-events:none">`;
-  } else if (tag === 'link') {
-    el.innerHTML = `<a href="${esc(el.dataset.href || '#')}" target="_blank" class="underline">${esc(el.dataset.text || 'Visit link')}</a>`;
-  } else {
-    el.textContent = el.dataset.text || '';
-  }
-  el.style.color = el.dataset.color;
-  el.style.background = el.dataset.bg;
-}
-
-function deleteSelectedElement() {
-  const el = document.querySelector(`.canvas-element[data-id="${selectedElementId}"]`);
-  if (!el) return;
-  el.remove();
-  selectedElementId = null;
-  document.getElementById('settingsPanel').innerHTML = 'Select an element';
-  updateSizeUI();
-}
-
-function startDrag(e) {
-  const el = e.currentTarget;
-  if (e.target.classList.contains('resize-handle')) return;
-  let sx = e.clientX, sy = e.clientY;
-  let sl = parseInt(el.style.left, 10) || 0;
-  let st = parseInt(el.style.top, 10) || 0;
-  function move(ev) {
-    el.style.left = sl + (ev.clientX - sx) + 'px';
-    el.style.top = st + (ev.clientY - sy) + 'px';
-    updateSizeUI();
-  }
-  function up() {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
-  }
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
-}
-
-function makeResizable(el) {
-  const h = document.createElement('div');
-  h.className = 'resize-handle';
-  h.addEventListener('mousedown', (e) => {
-    e.stopPropagation();
-    let sx = e.clientX, sy = e.clientY;
-    let sw = parseInt(el.style.width, 10) || 180;
-    let sh = parseInt(el.style.height, 10) || 48;
-    function move(ev) {
-      el.style.width = Math.max(40, sw + (ev.clientX - sx)) + 'px';
-      el.style.height = Math.max(24, sh + (ev.clientY - sy)) + 'px';
-      updateSizeUI();
-    }
-    function up() {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
-    }
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
-  });
-  el.appendChild(h);
-}
-
-async function savePortfolio() {
-  if (!currentUser) {
-    showToast('Sign in first', 'error');
-    return;
-  }
-  const canvas = getCurrentCanvasJSON();
-  const title = prompt('Portfolio title?', 'My Portfolio') || 'My Portfolio';
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Math.random().toString(36).slice(2, 7);
-  const payload = {
-    user_id: currentUser.id,
-    title,
-    slug,
-    theme: 'purple-white',
-    canvas_json: canvas,
-    space_used_bytes: new Blob([JSON.stringify(canvas)]).size,
-    is_public: true
-  };
-  const { error } = await supabaseClient.from('portfolios').insert(payload);
-  if (error) return showToast(error.message, 'error');
-  showToast('Portfolio saved', 'success');
-  await loadPortfolios();
+async function createPortfolio() {
+  const name = document.getElementById('newPortName').value.trim() || 'Untitled Portfolio';
+  const s = slug();
+  const { data, error } = await supabaseClient.from('portfolios').insert({ user_id: currentUser.id, name, slug: s, elements: [], size_bytes: 0 }).select().single();
+  if (error) { toast(error.message, 'err'); return; }
+  closeModal('newPortModal');
+  toast('Portfolio created');
+  loadPortfolios();
 }
 
 async function loadPortfolios() {
-  if (!currentUser) {
-    portfolios = [];
-    updateStats();
-    document.getElementById('portfolioList').innerHTML = '<div class="text-zinc-500">Sign in to view saved portfolios.</div>';
-    return;
-  }
   const { data, error } = await supabaseClient.from('portfolios').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
-  if (error) return showToast(error.message, 'error');
+  if (error) { toast(error.message, 'err'); return; }
   portfolios = data || [];
   renderPortfolios();
-  updateStats();
-  updateCanvasSize();
 }
 
 function renderPortfolios() {
-  const list = document.getElementById('portfolioList');
-  if (!portfolios.length) {
-    list.innerHTML = `<div class="card p-6 text-zinc-400">No portfolios yet. Create one in the Builder.</div>`;
-    return;
-  }
-  list.innerHTML = portfolios.map(p => `
-    <div class="card p-5">
-      <div class="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h3 class="text-lg font-bold text-white">${esc(p.title)}</h3>
-          <p class="text-sm text-zinc-500">${esc(p.slug)}</p>
-        </div>
-        <span class="tag">${bytesToKB(p.space_used_bytes || 0)}</span>
+  const grid = document.getElementById('portGrid');
+  const empty = document.getElementById('portEmpty');
+  if (!portfolios.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = portfolios.map(p => {
+    const elCount = (p.elements || []).length;
+    const size = fmtBytes(p.size_bytes || 0);
+    const pubTag = p.is_published ? '<span class="tag tag-green">Published</span>' : '<span class="tag tag-yellow">Draft</span>';
+    const link = window.location.origin + window.location.pathname + '?view=' + p.slug;
+    return `<div class="card" style="padding:1.25rem">
+      <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:.75rem">
+        <div><h3 style="font-size:1rem;font-weight:700;color:#1a1033;margin-bottom:.2rem">${esc(p.name)}</h3><p style="font-size:.72rem;color:#9f97b0">${new Date(p.created_at).toLocaleDateString()}</p></div>
+        ${pubTag}
       </div>
-      <div class="flex flex-wrap gap-2 mt-4">
-        <button class="btn-outline btn-sm" onclick="loadPortfolioIntoBuilder('${p.id}')">Edit</button>
-        <button class="btn-outline btn-sm" onclick="previewPortfolio('${p.slug}')">Open Public Link</button>
-        <button class="btn-outline btn-sm" onclick="duplicatePortfolio('${p.id}')">Duplicate</button>
-        <button class="btn-danger btn-sm" onclick="deletePortfolio('${p.id}')">Delete</button>
+      <div style="display:flex;gap:1rem;margin-bottom:1rem;font-size:.75rem;color:#6b6580">
+        <span>${elCount} elements</span><span>${size}</span><span>${p.views||0} views</span>
       </div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        <button class="btn-p btn-sm" onclick="openBuilder('${p.id}')">Edit</button>
+        <button class="btn-o btn-sm" onclick="duplicatePortfolio('${p.id}')">Duplicate</button>
+        ${p.is_published
+          ? `<button class="btn-o btn-sm" onclick="copyLink('${link}')">Copy Link</button><button class="btn-g btn-sm" onclick="unpublishPortfolio('${p.id}')">Unpublish</button>`
+          : `<button class="btn-g btn-sm" onclick="publishFromList('${p.id}')">Publish</button>`}
+        <button class="btn-d btn-sm" onclick="deletePortfolio('${p.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function duplicatePortfolio(id) {
+  const p = portfolios.find(x => x.id === id);
+  if (!p) return;
+  const s = slug();
+  const { error } = await supabaseClient.from('portfolios').insert({ user_id: currentUser.id, name: p.name + ' (Copy)', slug: s, elements: p.elements, canvas_width: p.canvas_width, canvas_height: p.canvas_height, canvas_bg_color: p.canvas_bg_color, size_bytes: p.size_bytes });
+  if (!error) { toast('Duplicated'); loadPortfolios(); } else toast(error.message, 'err');
+}
+
+async function deletePortfolio(id) {
+  if (!confirm('Delete this portfolio? This cannot be undone.')) return;
+  const { error } = await supabaseClient.from('portfolios').delete().eq('id', id);
+  if (!error) { toast('Deleted'); loadPortfolios(); } else toast(error.message, 'err');
+}
+
+async function publishFromList(id) {
+  const { error } = await supabaseClient.from('portfolios').update({ is_published: true }).eq('id', id);
+  if (!error) { toast('Published'); loadPortfolios(); } else toast(error.message, 'err');
+}
+
+async function unpublishPortfolio(id) {
+  const { error } = await supabaseClient.from('portfolios').update({ is_published: false }).eq('id', id);
+  if (!error) { toast('Unpublished'); loadPortfolios(); } else toast(error.message, 'err');
+}
+
+function copyLink(link) {
+  navigator.clipboard.writeText(link).then(() => toast('Link copied to clipboard', 'info')).catch(() => toast('Could not copy', 'err'));
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+/* ==================== TEMPLATES ==================== */
+function renderTemplates() {
+  const grid = document.getElementById('tmplGrid');
+  grid.innerHTML = TEMPLATES.map((t, i) => `
+    <div class="card" style="padding:1.35rem;cursor:pointer" onclick="applyTemplate(${i})">
+      <div style="width:100%;height:140px;border-radius:.75rem;background:${t.color}10;border:1px solid ${t.color}20;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;overflow:hidden;position:relative">
+        <div style="position:absolute;top:10px;left:12px;width:60%;height:6px;background:${t.color}30;border-radius:3px"></div>
+        <div style="position:absolute;top:24px;left:12px;width:40%;height:5px;background:${t.color}18;border-radius:3px"></div>
+        <div style="position:absolute;top:50px;left:12px;width:30%;height:20px;background:${t.color}25;border-radius:4px"></div>
+        <div style="position:absolute;bottom:10px;left:12px;right:12px;height:5px;background:${t.color}15;border-radius:3px"></div>
+        <div style="position:absolute;top:10px;right:12px;width:35%;height:60px;background:${t.color}12;border-radius:6px"></div>
+      </div>
+      <h3 style="font-size:.95rem;font-weight:700;color:#1a1033;margin-bottom:.25rem">${t.name}</h3>
+      <p style="font-size:.78rem;color:#9f97b0;line-height:1.45">${t.desc}</p>
+      <div style="margin-top:.75rem"><span class="tag">${t.elements.length} elements</span></div>
     </div>
   `).join('');
 }
 
-async function loadPortfolioIntoBuilder(id) {
+async function applyTemplate(idx) {
+  const t = TEMPLATES[idx];
+  const name = t.name;
+  const s = slug();
+  const elems = t.elements.map(e => ({ ...e, id: uid(), opacity: e.opacity || 1, zIndex: e.zIndex || 1, boxShadow: e.boxShadow || 'none', textAlign: e.textAlign || 'left', padding: e.padding || '0px', fontWeight: e.fontWeight || '400', fontSize: e.fontSize || 16, textColor: e.textColor || '#1a1033', bgColor: e.bgColor || 'transparent', borderColor: e.borderColor || 'transparent', borderWidth: e.borderWidth || 0, borderRadius: e.borderRadius || 0 }));
+  const size = new Blob([JSON.stringify(elems)]).size;
+  const { data, error } = await supabaseClient.from('portfolios').insert({ user_id: currentUser.id, name, slug: s, elements: elems, canvas_width: 1200, canvas_height: 900, size_bytes: size }).select().single();
+  if (error) { toast(error.message, 'err'); return; }
+  toast('Template applied — ' + name);
+  openBuilder(data.id);
+}
+
+/* ==================== BUILDER ==================== */
+async function openBuilder(id) {
   const { data, error } = await supabaseClient.from('portfolios').select('*').eq('id', id).single();
-  if (error) return showToast(error.message, 'error');
-  selectedPortfolioId = id;
-  renderCanvasFromJSON(data.canvas_json || {});
-  navigateTo('builderSection', document.querySelector('[onclick*="builderSection"]'));
-  showToast('Portfolio loaded', 'success');
+  if (error || !data) { toast('Could not load portfolio', 'err'); return; }
+  currentPortfolio = data;
+  elements = (data.elements || []).map(e => ({ opacity:1, zIndex:1, boxShadow:'none', textAlign:'left', padding:'0px', fontWeight:'400', fontSize:16, textColor:'#1a1033', bgColor:'transparent', borderColor:'transparent', borderWidth:0, borderRadius:0, ...e }));
+  selectedId = null;
+  document.getElementById('appPage').style.display = 'none';
+  document.getElementById('builderWrap').classList.add('act');
+  document.getElementById('builderName').value = data.name;
+  document.getElementById('canvasBgPicker').value = data.canvas_bg_color || '#ffffff';
+  document.getElementById('pubBtn').textContent = data.is_published ? 'Unpublish' : 'Publish';
+  renderTools();
+  renderCanvas();
+  renderProps();
+  updateStatus();
 }
 
-async function duplicatePortfolio(id) {
-  const { data } = await supabaseClient.from('portfolios').select('*').eq('id', id).single();
-  if (!data) return;
-  const copy = {
-    user_id: currentUser.id,
-    title: data.title + ' Copy',
-    slug: data.slug + '-copy-' + Math.random().toString(36).slice(2,5),
-    theme: data.theme,
-    canvas_json: data.canvas_json,
-    space_used_bytes: data.space_used_bytes,
-    is_public: data.is_public
+function exitBuilder() {
+  savePortfolio();
+  document.getElementById('builderWrap').classList.remove('act');
+  document.getElementById('appPage').style.display = 'block';
+  currentPortfolio = null;
+  elements = [];
+  selectedId = null;
+  loadPortfolios();
+}
+
+function renderTools() {
+  const tools = document.getElementById('builderTools');
+  tools.innerHTML = TOOLS.map(t => `<button class="tool-btn" onclick="addElement('${t.type}')" title="${t.type}"><svg width="18" height="18" viewBox="0 0 18 18">${t.icon}</svg><span>${ELEMS[t.type].label}</span></button>`).join('');
+}
+
+function addElement(type) {
+  const d = ELEMS[type];
+  const canvas = document.getElementById('builderCanvas');
+  const maxX = Math.max(0, (currentPortfolio.canvas_width || 1200) - d.w - 20);
+  const maxY = Math.max(0, (currentPortfolio.canvas_height || 900) - d.h - 20);
+  const elem = {
+    id: uid(), type,
+    x: 40 + Math.floor(Math.random() * Math.min(maxX, 200)),
+    y: 40 + Math.floor(Math.random() * Math.min(maxY, 150)),
+    width: d.w, height: d.h,
+    text: d.text || '', fontSize: d.fs, fontWeight: d.fw, textColor: d.tc, bgColor: d.bg,
+    borderColor: d.bc || 'transparent', borderWidth: d.bw || 0, borderRadius: d.br || 0,
+    padding: d.pad || '0px', textAlign: d.ta || 'left',
+    opacity: 1, zIndex: elements.length + 1, boxShadow: 'none',
+    src: d.src || '', href: d.href || '', placeholder: d.ph || '', inputType: 'text'
   };
-  const { error } = await supabaseClient.from('portfolios').insert(copy);
-  if (error) return showToast(error.message, 'error');
-  showToast('Portfolio duplicated', 'success');
-  loadPortfolios();
+  elements.push(elem);
+  selectedId = elem.id;
+  renderCanvas();
+  renderProps();
+  updateStatus();
+  autoSave();
 }
 
-async function deletePortfolio(id) {
-  if (!confirm('Delete this portfolio?')) return;
-  const { error } = await supabaseClient.from('portfolios').delete().eq('id', id);
-  if (error) return showToast(error.message, 'error');
-  showToast('Deleted', 'success');
-  loadPortfolios();
+function renderCanvas() {
+  const canvas = document.getElementById('builderCanvas');
+  const cw = currentPortfolio?.canvas_width || 1200;
+  const ch = currentPortfolio?.canvas_height || 900;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  canvas.style.backgroundColor = currentPortfolio?.canvas_bg_color || '#ffffff';
+
+  canvas.innerHTML = elements.map(e => {
+    const sel = e.id === selectedId;
+    let inner = '';
+    switch(e.type) {
+      case 'image':
+        inner = `<img src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;pointer-events:none" onerror="this.style.display='none'">`;
+        break;
+      case 'video':
+        if (e.src) inner = `<video src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none" muted></video>`;
+        else inner = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#666;font-size:12px;pointer-events:none">No video source</div>`;
+        break;
+      case 'input':
+        inner = `<input type="${e.inputType||'text'}" placeholder="${esc(e.placeholder||'')}" value="" style="width:100%;height:100%;border:none;outline:none;padding:0 12px;background:transparent;color:inherit;font-size:inherit;font-family:inherit;pointer-events:none" readonly>`;
+        break;
+      default:
+        inner = `<span style="pointer-events:none;overflow:hidden;text-overflow:ellipsis;display:block;width:100%;line-height:1.4">${esc(e.text||'')}</span>`;
+    }
+    const handles = sel ? `<div class="resize-h rh-tl" data-corner="tl"></div><div class="resize-h rh-tr" data-corner="tr"></div><div class="resize-h rh-bl" data-corner="bl"></div><div class="resize-h rh-br" data-corner="br"></div>` : '';
+    return `<div class="canvas-elem${sel?' selected':''}" data-eid="${e.id}" style="left:${e.x}px;top:${e.y}px;width:${e.width}px;height:${e.height}px;background:${e.bgColor};color:${e.textColor};border:${e.borderWidth||0}px solid ${e.borderColor||'transparent'};border-radius:${e.borderRadius||0}px;font-size:${e.fontSize||16}px;font-weight:${e.fontWeight||'400'};opacity:${e.opacity||1};z-index:${e.zIndex||1};box-shadow:${e.boxShadow||'none'};padding:${e.padding||'0px'};text-align:${e.textAlign||'left'};display:flex;align-items:center;overflow:hidden">${inner}${handles}</div>`;
+  }).join('');
 }
 
-async function previewPortfolio(slug) {
-  const url = location.origin + location.pathname + '?p=' + encodeURIComponent(slug);
-  document.getElementById('shareLink').textContent = url;
-  document.getElementById('shareModal').classList.add('active');
-}
+/* Canvas mouse events */
+document.addEventListener('mousedown', function(e) {
+  const canvas = document.getElementById('builderCanvas');
+  if (!canvas || !currentPortfolio) return;
 
-function openShareModal() {
-  const last = portfolios[0];
-  if (!last) return showToast('Save a portfolio first', 'error');
-  const url = location.origin + location.pathname + '?p=' + encodeURIComponent(last.slug);
-  document.getElementById('shareLink').textContent = url;
-  document.getElementById('currentShareText').textContent = url;
-  document.getElementById('shareModal').classList.add('active');
-}
-
-function copyShareLink() {
-  const text = document.getElementById('shareLink').textContent;
-  navigator.clipboard.writeText(text);
-  showToast('Link copied', 'success');
-}
-
-const templates = {
-  modern: {
-    width: 1200, height: 1400,
-    elements: [
-      { tag:'header', text:'Epsilon Portfolio', x:70, y:60, w:520, h:70, color:'#6d28d9', bg:'transparent', fontSize:48, fontWeight:900, radius:0 },
-      { tag:'p', text:'Purple-white interactive portfolio builder', x:72, y:140, w:520, h:60, color:'#4b5563', bg:'transparent', fontSize:18, fontWeight:500, radius:0 },
-      { tag:'button', text:'Hire Me', x:72, y:220, w:150, h:48, color:'#fff', bg:'#7c3aed', fontSize:16, fontWeight:700, radius:14 },
-      { tag:'image', src:'https://picsum.photos/seed/epsilonmodern/900/500', x:690, y:60, w:420, h:270, radius:18 },
-      { tag:'div', text:'About section block', x:72, y:330, w:430, h:150, color:'#111827', bg:'#f3e8ff', fontSize:18, fontWeight:600, radius:18 },
-      { tag:'footer', text:'© 2026 Epsilon Portfolio', x:72, y:1240, w:980, h:64, color:'#fff', bg:'#3b0764', fontSize:16, fontWeight:700, radius:18 }
-    ]
-  },
-  minimal: {
-    width: 1100, height: 1100,
-    elements: [
-      { tag:'header', text:'Minimal Portfolio', x:70, y:60, w:420, h:60, color:'#6d28d9', bg:'transparent', fontSize:44, fontWeight:900 },
-      { tag:'p', text:'Simple, elegant, and clean.', x:72, y:130, w:420, h:40, color:'#374151', bg:'transparent', fontSize:18, fontWeight:500 },
-      { tag:'link', text:'Contact me', href:'#', x:72, y:200, w:140, h:34, color:'#7c3aed', bg:'transparent', fontSize:15, fontWeight:700 },
-      { tag:'footer', text:'Built with Epsilon Portfolio', x:72, y:980, w:920, h:60, color:'#fff', bg:'#2e1065', fontSize:16, fontWeight:600, radius:16 }
-    ]
-  },
-  creator: {
-    width: 1300, height: 1500,
-    elements: [
-      { tag:'header', text:'Creator Portfolio', x:70, y:50, w:500, h:70, color:'#7c3aed', bg:'transparent', fontSize:48, fontWeight:900 },
-      { tag:'video', src:'https://www.w3schools.com/html/mov_bbb.mp4', x:70, y:150, w:520, h:300, radius:18 },
-      { tag:'p', text:'Showcase media, links, and interactive blocks.', x:650, y:160, w:500, h:80, color:'#374151', bg:'transparent', fontSize:18, fontWeight:500 },
-      { tag:'button', text:'View Work', x:650, y:260, w:160, h:48, color:'#fff', bg:'#a855f7', fontSize:16, fontWeight:800, radius:14 },
-      { tag:'span', text:'Designer', x:650, y:330, w:120, h:36, color:'#7c3aed', bg:'#f5f3ff', fontSize:14, fontWeight:800, radius:999 },
-      { tag:'footer', text:'Share this portfolio with one link', x:70, y:1380, w:1100, h:60, color:'#fff', bg:'#581c87', fontSize:16, fontWeight:700, radius:18 }
-    ]
+  // Resize handle
+  const rh = e.target.closest('.resize-h');
+  if (rh) {
+    e.preventDefault(); e.stopPropagation();
+    const eid = rh.parentElement.dataset.eid;
+    const elem = elements.find(x => x.id === eid);
+    if (!elem) return;
+    isResizing = true;
+    resizeCorner = rh.dataset.corner;
+    resizeStart = { x: e.clientX, y: e.clientY, ex: elem.x, ey: elem.y, ew: elem.width, eh: elem.height };
+    document.body.style.cursor = resizeCorner.includes('r') ? 'nwse-resize' : 'nesw-resize';
+    return;
   }
-};
 
-function loadSelectedTemplate(name) {
-  renderCanvasFromJSON(templates[name]);
-  showToast('Template loaded', 'success');
-}
+  // Element click / drag
+  const el = e.target.closest('.canvas-elem');
+  if (el) {
+    e.preventDefault();
+    const eid = el.dataset.eid;
+    selectedId = eid;
+    const elem = elements.find(x => x.id === eid);
+    if (!elem) return;
+    isDragging = true;
+    const rect = canvas.getBoundingClientRect();
+    dragOff.x = e.clientX - rect.left - elem.x;
+    dragOff.y = e.clientY - rect.top - elem.y;
+    document.body.style.cursor = 'move';
+    renderCanvas();
+    renderProps();
+    return;
+  }
 
-function saveProfile() {
-  showToast('Profile settings saved', 'success');
-}
-
-supabaseClient.auth.onAuthStateChange(async (event, session) => {
-  if (event === 'SIGNED_IN' && session) {
-    currentUser = session.user;
-    await loadProfile();
-    setUserUI();
-  } else if (event === 'SIGNED_OUT') {
-    currentUser = null;
-    currentProfile = null;
+  // Click on canvas background — deselect
+  if (e.target === canvas || e.target.id === 'canvasArea') {
+    selectedId = null;
+    renderCanvas();
+    renderProps();
   }
 });
 
-async function init() {
-  lucide.createIcons();
-  updateCanvasSize();
-  await checkSession();
-
-  const params = new URLSearchParams(location.search);
-  const publicSlug = params.get('p');
-  if (publicSlug) {
-    const { data } = await supabaseClient.from('portfolios').select('*').eq('slug', publicSlug).maybeSingle();
-    if (data) {
-      renderCanvasFromJSON(data.canvas_json || {});
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById('builderSection').classList.add('active');
-      showToast('Public portfolio loaded', 'info');
+document.addEventListener('mousemove', function(e) {
+  if (isDragging && selectedId) {
+    const canvas = document.getElementById('builderCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const elem = elements.find(x => x.id === selectedId);
+    if (!elem) return;
+    elem.x = Math.round(e.clientX - rect.left - dragOff.x);
+    elem.y = Math.round(e.clientY - rect.top - dragOff.y);
+    // Update DOM directly for performance
+    const dom = canvas.querySelector(`[data-eid="${selectedId}"]`);
+    if (dom) { dom.style.left = elem.x + 'px'; dom.style.top = elem.y + 'px'; }
+  }
+  if (isResizing && selectedId) {
+    const elem = elements.find(x => x.id === selectedId);
+    if (!elem) return;
+    const dx = e.clientX - resizeStart.x;
+    const dy = e.clientY - resizeStart.y;
+    switch(resizeCorner) {
+      case 'br': elem.width = Math.max(30, Math.round(resizeStart.ew + dx)); elem.height = Math.max(20, Math.round(resizeStart.eh + dy)); break;
+      case 'bl': elem.width = Math.max(30, Math.round(resizeStart.ew - dx)); elem.height = Math.max(20, Math.round(resizeStart.eh + dy)); elem.x = Math.round(resizeStart.ex + resizeStart.ew - elem.width); break;
+      case 'tr': elem.width = Math.max(30, Math.round(resizeStart.ew + dx)); elem.height = Math.max(20, Math.round(resizeStart.eh - dy)); elem.y = Math.round(resizeStart.ey + resizeStart.eh - elem.height); break;
+      case 'tl': elem.width = Math.max(30, Math.round(resizeStart.ew - dx)); elem.height = Math.max(20, Math.round(resizeStart.eh - dy)); elem.x = Math.round(resizeStart.ex + resizeStart.ew - elem.width); elem.y = Math.round(resizeStart.ey + resizeStart.eh - elem.height); break;
     }
+    const canvas = document.getElementById('builderCanvas');
+    const dom = canvas.querySelector(`[data-eid="${selectedId}"]`);
+    if (dom) { dom.style.left = elem.x+'px'; dom.style.top = elem.y+'px'; dom.style.width = elem.width+'px'; dom.style.height = elem.height+'px'; }
+  }
+});
+
+document.addEventListener('mouseup', function() {
+  if (isDragging || isResizing) {
+    isDragging = false; isResizing = false;
+    document.body.style.cursor = '';
+    renderCanvas();
+    renderProps();
+    autoSave();
+  }
+});
+
+/* Properties panel */
+function renderProps() {
+  const panel = document.getElementById('propsPanel');
+  if (!selectedId) {
+    panel.innerHTML = '<div class="empty-s" style="padding:2rem .5rem"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg><p style="font-size:.8rem;font-weight:500;margin-top:.5rem">Select an element</p><p style="font-size:.72rem">Click on any element on the canvas to edit</p></div>';
+    return;
+  }
+  const e = elements.find(x => x.id === selectedId);
+  if (!e) return;
+  const textTypes = ['h1','h2','h3','p','span','button','header','footer','section','link','div'];
+  let h = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem"><span class="tag" style="font-size:.72rem">${e.type.toUpperCase()}</span><div style="display:flex;gap:.15rem"><button class="btn-g" onclick="bringFront()" title="Bring to front" style="padding:.3rem .4rem;font-size:.75rem">↑</button><button class="btn-g" onclick="sendBack()" title="Send to back" style="padding:.3rem .4rem;font-size:.75rem">↓</button><button class="btn-g" onclick="dupElem()" title="Duplicate" style="padding:.3rem .4rem;font-size:.75rem">⧉</button><button class="btn-d" onclick="delElem()" title="Delete" style="padding:.3rem .4rem;font-size:.75rem">✕</button></div></div>`;
+
+  // Position & Size
+  h += '<div class="prop-grp"><div class="prop-grp-title">Position & Size</div>';
+  h += pr('X','number',e.x,'up("x",+this.value)');
+  h += pr('Y','number',e.y,'up("y",+this.value)');
+  h += pr('W','number',e.width,'up("width",+this.value)');
+  h += pr('H','number',e.height,'up("height",+this.value)');
+  h += '</div>';
+
+  // Appearance
+  h += '<div class="prop-grp"><div class="prop-grp-title">Appearance</div>';
+  h += prc('BG','color',e.bgColor,'up("bgColor",this.value)');
+  h += prc('Text','color',e.textColor,'up("textColor",this.value)');
+  h += prc('Border','color',e.borderColor||'transparent','up("borderColor",this.value)');
+  h += pr('BW','number',e.borderWidth||0,'up("borderWidth",+this.value)');
+  h += pr('Radius','number',e.borderRadius||0,'up("borderRadius",+this.value)');
+  h += prr('Opacity',e.opacity||1,'up("opacity",+this.value)');
+  h += pr('Z-Idx','number',e.zIndex||1,'up("zIndex",+this.value)');
+  h += pr('Shadow','text',e.boxShadow||'none','up("boxShadow",this.value)');
+  h += '</div>';
+
+  // Typography
+  if (textTypes.includes(e.type)) {
+    h += '<div class="prop-grp"><div class="prop-grp-title">Typography</div>';
+    h += pr('Size','number',e.fontSize||16,'up("fontSize",+this.value)');
+    h += prs('Weight',['300','400','500','600','700','800','900'],e.fontWeight||'400','up("fontWeight",this.value)');
+    h += prs('Align',['left','center','right','justify'],e.textAlign||'left','up("textAlign",this.value)');
+    h += pr('Padding','text',e.padding||'0px','up("padding",this.value)');
+    h += '</div>';
   }
 
-  document.getElementById('builderCanvas').addEventListener('click', () => {
-    document.querySelectorAll('.canvas-element').forEach(x => x.classList.remove('selected'));
-    selectedElementId = null;
-    document.getElementById('settingsPanel').innerHTML = 'Select an element';
-  });
+  // Content
+  h += '<div class="prop-grp"><div class="prop-grp-title">Content</div>';
+  if (['h1','h2','h3','p','span','button','header','footer','section','link'].includes(e.type)) {
+    h += prt('Text',e.text||'','up("text",this.value)');
+  }
+  if (e.type === 'input') {
+    h += pr('Placeholder','text',e.placeholder||'','up("placeholder",this.value)');
+    h += prs('Type',['text','email','password','number','tel','url'],e.inputType||'text','up("inputType",this.value)');
+  }
+  if (e.type === 'image' || e.type === 'video') {
+    h += pr('URL','text',e.src||'','up("src",this.value)');
+  }
+  if (e.type === 'link') {
+    h += pr('Link URL','text',e.href||'#','up("href",this.value)');
+  }
+  h += '</div>';
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Delete') deleteSelectedElement();
-  });
-
-  setInterval(updateSizeUI, 1000);
+  panel.innerHTML = h;
 }
 
-window.addEventListener('DOMContentLoaded', init);
-</script>
+// Property row helpers
+function pr(label, type, val, onchange) { return `<div class="prop-row"><label>${label}</label><input type="${type}" value="${val}" onchange="${onchange}" oninput="${onchange}"></div>`; }
+function prc(label, type, val, onchange) { return `<div class="prop-row"><label>${label}</label><input type="${type}" value="${val}" onchange="${onchange}"></div>`; }
+function prr(label, val, onchange) { return `<div class="prop-row"><label>${label}</label><input type="range" min="0" max="1" step="0.05" value="${val}" oninput="${onchange}"><span style="font-size:.7rem;color:#9f97b0;width:28px;text-align:right">${Math.round(val*100)}%</span></div>`; }
+function prs(label, opts, val, onchange) { return `<div class="prop-row"><label>${label}</label><select onchange="${onchange}">${opts.map(o => `<option value="${o}"${o===val?' selected':''}>${o}</option>`).join('')}</select></div>`; }
+function prt(label, val, onchange) { return `<div class="prop-row" style="align-items:flex-start"><label style="margin-top:6px">${label}</label><textarea onchange="${onchange}" oninput="${onchange}">${esc(val)}</textarea></div>`; }
 
+// Update element property
+function up(key, val) {
+  const e = elements.find(x => x.id === selectedId);
+  if (!e) return;
+  e[key] = val;
+  renderCanvas();
+  updateStatus();
+  autoSave();
+}
+
+function delElem() {
+  elements = elements.filter(x => x.id !== selectedId);
+  selectedId = null;
+  renderCanvas(); renderProps(); updateStatus(); autoSave();
+}
+
+function dupElem() {
+  const e = elements.find(x => x.id === selectedId);
+  if (!e) return;
+  const ne = { ...e, id: uid(), x: e.x + 20, y: e.y + 20, zIndex: elements.length + 1 };
+  elements.push(ne);
+  selectedId = ne.id;
+  renderCanvas(); renderProps(); updateStatus(); autoSave();
+}
+
+function bringFront() {
+  const e = elements.find(x => x.id === selectedId);
+  if (!e) return;
+  const maxZ = Math.max(...elements.map(x => x.zIndex || 0));
+  e.zIndex = maxZ + 1;
+  renderCanvas(); renderProps(); autoSave();
+}
+
+function sendBack() {
+  const e = elements.find(x => x.id === selectedId);
+  if (!e) return;
+  const minZ = Math.min(...elements.map(x => x.zIndex || 0));
+  e.zIndex = minZ - 1;
+  renderCanvas(); renderProps(); autoSave();
+}
+
+function updateCanvasBg(val) {
+  if (!currentPortfolio) return;
+  currentPortfolio.canvas_bg_color = val;
+  document.getElementById('builderCanvas').style.backgroundColor = val;
+  autoSave();
+}
+
+function updateStatus() {
+  const size = calcSize();
+  document.getElementById('bStatusElems').textContent = elements.length + ' element' + (elements.length !== 1 ? 's' : '');
+  document.getElementById('bStatusSize').textContent = fmtBytes(size);
+  document.getElementById('bStatusCanvas').textContent = (currentPortfolio?.canvas_width||1200) + ' x ' + (currentPortfolio?.canvas_height||900);
+}
+
+/* ==================== SAVE ==================== */
+let saveTimeout = null;
+function autoSave() {
+  if (saveTimeout) clearTimeout(saveTimeout);
+  document.getElementById('builderSaveStatus').textContent = 'Saving...';
+  saveTimeout = setTimeout(() => savePortfolio(), 800);
+}
+
+async function savePortfolio() {
+  if (!currentPortfolio) return;
+  const size = calcSize();
+  const name = document.getElementById('builderName').value.trim() || 'Untitled';
+  currentPortfolio.name = name;
+  const { error } = await supabaseClient.from('portfolios').update({
+    name, elements, canvas_bg_color: currentPortfolio.canvas_bg_color, size_bytes: size
+  }).eq('id', currentPortfolio.id);
+  if (!error) {
+    document.getElementById('builderSaveStatus').textContent = 'Saved';
+    document.getElementById('builderSaveStatus').style.color = '#16a34a';
+    setTimeout(() => document.getElementById('builderSaveStatus').style.color = '', 1500);
+  } else {
+    document.getElementById('builderSaveStatus').textContent = 'Save error';
+    console.error(error);
+  }
+}
+
+async function publishPortfolio() {
+  if (!currentPortfolio) return;
+  await savePortfolio();
+  const newVal = !currentPortfolio.is_published;
+  const { error } = await supabaseClient.from('portfolios').update({ is_published: newVal }).eq('id', currentPortfolio.id);
+  if (!error) {
+    currentPortfolio.is_published = newVal;
+    document.getElementById('pubBtn').textContent = newVal ? 'Unpublish' : 'Publish';
+    if (newVal) {
+      const link = window.location.origin + window.location.pathname + '?view=' + currentPortfolio.slug;
+      copyLink(link);
+      toast('Published! Link copied.', 'ok');
+    } else {
+      toast('Unpublished', 'info');
+    }
+  }
+}
+
+/* ==================== EXPORT HTML ==================== */
+function exportHTML() {
+  if (!currentPortfolio) return;
+  const cw = currentPortfolio.canvas_width || 1200;
+  const ch = currentPortfolio.canvas_height || 900;
+  const bg = currentPortfolio.canvas_bg_color || '#ffffff';
+  let body = elements.map(e => {
+    let style = `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.width}px;height:${e.height}px;background:${e.bgColor};color:${e.textColor};border:${e.borderWidth||0}px solid ${e.borderColor||'transparent'};border-radius:${e.borderRadius||0}px;font-size:${e.fontSize||16}px;font-weight:${e.fontWeight||'400'};opacity:${e.opacity||1};z-index:${e.zIndex||1};box-shadow:${e.boxShadow||'none'};padding:${e.padding||'0px'};text-align:${e.textAlign||'left'};overflow:hidden;box-sizing:border-box;`;
+    let align = `display:flex;align-items:center;`;
+    switch(e.type) {
+      case 'image': return `<div style="${style}${align}"><img src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" onerror="this.style.display='none'"></div>`;
+      case 'video': return e.src ? `<div style="${style}${align}"><video src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" controls></video></div>` : `<div style="${style}${align}"></div>`;
+      case 'input': return `<div style="${style}${align}"><input type="${e.inputType||'text'}" placeholder="${esc(e.placeholder||'')}" style="width:100%;height:100%;border:none;outline:none;padding:0 12px;background:transparent;color:inherit;font-size:inherit;font-family:inherit"></div>`;
+      case 'link': return `<a href="${esc(e.href||'#')}" style="${style}${align}text-decoration:none;color:inherit">${esc(e.text||'')}</a>`;
+      default: return `<div style="${style}${align}">${esc(e.text||'')}</div>`;
+    }
+  }).join('\n    ');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(currentPortfolio.name)}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Inter',system-ui,sans-serif;background:#f8f7ff;display:flex;justify-content:center;padding:2rem}.canvas{position:relative;width:${cw}px;max-width:100%;height:${ch}px;background:${bg};box-shadow:0 8px 40px rgba(0,0,0,.08);border-radius:4px;overflow:hidden}@media(max-width:${cw+40}px){.canvas{height:auto;min-height:${ch}px}}</style>
+</head>
+<body>
+<div class="canvas">
+    ${body}
+</div>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = (currentPortfolio.name || 'portfolio').replace(/[^a-z0-9]/gi, '_') + '.html';
+  a.click(); URL.revokeObjectURL(url);
+  toast('HTML exported', 'ok');
+}
+
+/* ==================== INLINE PREVIEW ==================== */
+function togglePreviewInline() {
+  if (document.getElementById('previewModal').classList.contains('act')) { closeModal('previewModal'); return; }
+  const container = document.getElementById('previewInlineContainer');
+  const cw = currentPortfolio.canvas_width || 1200;
+  const ch = currentPortfolio.canvas_height || 900;
+  const bg = currentPortfolio.canvas_bg_color || '#ffffff';
+  let inner = elements.map(e => {
+    let style = `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.width}px;height:${e.height}px;background:${e.bgColor};color:${e.textColor};border:${e.borderWidth||0}px solid ${e.borderColor||'transparent'};border-radius:${e.borderRadius||0}px;font-size:${e.fontSize||16}px;font-weight:${e.fontWeight||'400'};opacity:${e.opacity||1};z-index:${e.zIndex||1};box-shadow:${e.boxShadow||'none'};padding:${e.padding||'0px'};text-align:${e.textAlign||'left'};overflow:hidden;box-sizing:border-box;display:flex;align-items:center;`;
+    switch(e.type) {
+      case 'image': return `<div style="${style}"><img src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" onerror="this.style.display='none'"></div>`;
+      case 'video': return e.src ? `<div style="${style}"><video src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" controls></video></div>` : `<div style="${style}"></div>`;
+      case 'input': return `<div style="${style}"><input type="${e.inputType||'text'}" placeholder="${esc(e.placeholder||'')}" style="width:100%;height:100%;border:none;outline:none;padding:0 12px;background:transparent;color:inherit;font-size:inherit;font-family:inherit"></div>`;
+      case 'link': return `<a href="${esc(e.href||'#')}" style="${style}text-decoration:none;color:inherit">${esc(e.text||'')}</a>`;
+      default: return `<div style="${style}">${esc(e.text||'')}</div>`;
+    }
+  }).join('');
+  container.innerHTML = `<div style="position:relative;width:${cw}px;max-width:100%;height:${ch}px;background:${bg};box-shadow:0 8px 40px rgba(124,58,237,.08);border-radius:4px;overflow:hidden;flex-shrink:0">${inner}</div>`;
+  openModal('previewModal');
+}
+
+/* ==================== PUBLIC PREVIEW (SHARE LINK) ==================== */
+async function loadPreview(slug) {
+  document.getElementById('previewPage').style.display = 'block';
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('appPage').style.display = 'none';
+
+  const { data, error } = await supabaseClient.from('portfolios').select('*').eq('slug', slug).eq('is_published', true).single();
+  if (error || !data) {
+    document.getElementById('previewContainer').innerHTML = '<div class="empty-s" style="padding:4rem"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><p style="font-size:1rem;font-weight:600;margin:.5rem 0 .25rem">Portfolio not found</p><p style="font-size:.85rem">This portfolio may be unpublished or the link is invalid.</p></div>';
+    return;
+  }
+
+  // Increment views
+  await supabaseClient.from('portfolios').update({ views: (data.views || 0) + 1 }).eq('id', data.id);
+  document.getElementById('previewViews').textContent = (data.views || 0) + ' views';
+
+  const elems = data.elements || [];
+  const cw = data.canvas_width || 1200;
+  const ch = data.canvas_height || 900;
+  const bg = data.canvas_bg_color || '#ffffff';
+  let inner = elems.map(e => {
+    let style = `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.width}px;height:${e.height}px;background:${e.bgColor||'transparent'};color:${e.textColor||'#1a1033'};border:${e.borderWidth||0}px solid ${e.borderColor||'transparent'};border-radius:${e.borderRadius||0}px;font-size:${e.fontSize||16}px;font-weight:${e.fontWeight||'400'};opacity:${e.opacity||1};z-index:${e.zIndex||1};box-shadow:${e.boxShadow||'none'};padding:${e.padding||'0px'};text-align:${e.textAlign||'left'};overflow:hidden;box-sizing:border-box;display:flex;align-items:center;`;
+    switch(e.type) {
+      case 'image': return `<div style="${style}"><img src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" onerror="this.style.display='none'"></div>`;
+      case 'video': return e.src ? `<div style="${style}"><video src="${esc(e.src)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" controls></video></div>` : `<div style="${style}"></div>`;
+      case 'input': return `<div style="${style}"><input type="${e.inputType||'text'}" placeholder="${esc(e.placeholder||'')}" style="width:100%;height:100%;border:none;outline:none;padding:0 12px;background:transparent;color:inherit;font-size:inherit;font-family:inherit"></div>`;
+      case 'link': return `<a href="${esc(e.href||'#')}" target="_blank" style="${style}text-decoration:none;color:inherit">${esc(e.text||'')}</a>`;
+      default: return `<div style="${style}">${esc(e.text||'')}</div>`;
+    }
+  }).join('');
+  document.getElementById('previewContainer').innerHTML = `<div class="preview-canvas" style="width:${cw}px;max-width:100%;height:${ch}px;background:${bg}">${inner}</div>`;
+}
+
+/* ==================== INIT ==================== */
+async function init() {
+  // Check for share link
+  const params = new URLSearchParams(window.location.search);
+  const viewSlug = params.get('view');
+  if (viewSlug) { loadPreview(viewSlug); return; }
+
+  // Check auth
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    document.getElementById('authPage').style.display = 'none';
+    document.getElementById('appPage').style.display = 'block';
+
+    // Load profile
+    const { data: prof } = await supabaseClient.from('profiles').select('*').eq('user_id', currentUser.id).single();
+    if (prof) { userProfile = prof; }
+    else {
+      // Create profile
+      const name = currentUser.user_metadata?.name || currentUser.email.split('@')[0];
+      const { data: newProf } = await supabaseClient.from('profiles').insert({ user_id: currentUser.id, name, email: currentUser.email }).select().single();
+      userProfile = newProf;
+    }
+    updateUserUI();
+    loadHomeStats();
+  } else {
+    document.getElementById('authPage').style.display = 'flex';
+    document.getElementById('appPage').style.display = 'none';
+  }
+
+  // Listen for auth changes
+  supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN' && session) {
+      currentUser = session.user;
+      document.getElementById('authPage').style.display = 'none';
+      document.getElementById('appPage').style.display = 'block';
+      const { data: prof } = await supabaseClient.from('profiles').select('*').eq('user_id', currentUser.id).single();
+      if (prof) userProfile = prof;
+      else {
+        const name = currentUser.user_metadata?.name || currentUser.email.split('@')[0];
+        const { data: np } = await supabaseClient.from('profiles').insert({ user_id: currentUser.id, name, email: currentUser.email }).select().single();
+        userProfile = np;
+      }
+      updateUserUI();
+      loadHomeStats();
+      // Reset forms
+      document.getElementById('siForm').reset();
+      document.getElementById('suForm').reset();
+    }
+    if (event === 'SIGNED_OUT') {
+      currentUser = null; userProfile = null;
+      document.getElementById('appPage').style.display = 'none';
+      document.getElementById('authPage').style.display = 'flex';
+    }
+  });
+}
+
+// Keyboard shortcuts in builder
+document.addEventListener('keydown', function(e) {
+  if (!currentPortfolio) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { if (selectedId) { e.preventDefault(); delElem(); } }
+  if (e.key === 'Escape') { selectedId = null; renderCanvas(); renderProps(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'd') { e.preventDefault(); if (selectedId) dupElem(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); savePortfolio(); }
+});
+
+init();
+</script>
 </body>
 </html>
