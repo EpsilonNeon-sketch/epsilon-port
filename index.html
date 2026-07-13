@@ -1187,5 +1187,31 @@ document.addEventListener('keydown', function(e) {
 
 init();
 </script>
+  <script>
+    (function() {
+    // Grabs your main canvas so we aren't listening to the whole entire document
+    const workspace = document.querySelector('.builder-wrap') || document.body;
+
+    workspace.addEventListener('dblclick', (e) => {
+        const el = e.target;
+        
+        // Only target text-heavy elements so we don't accidentally nuke your layout containers
+        if (['H1', 'H2', 'H3', 'P', 'SPAN', 'BUTTON', 'A', 'LI'].includes(el.tagName)) {
+            el.contentEditable = 'true';
+            el.focus();
+            el.style.outline = '2px dashed yellow'; // Little Epsilon Editz flavor
+
+            el.addEventListener('blur', function onBlur() {
+                el.contentEditable = 'false';
+                el.style.outline = 'none';
+                el.removeEventListener('blur', onBlur);
+                
+                console.log('Text locked in:', el.innerText);
+                // Trigger your Supabase state update here so it actually saves
+            });
+        }
+    });
+})();
+  </script>
 </body>
 </html>
